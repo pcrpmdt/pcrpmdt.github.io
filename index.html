@@ -137,6 +137,24 @@
       color: #e0f2fe;
     }
 
+    .sub-cat-btn {
+      border: 1px solid #33508a;
+      border-radius: 7px;
+      background-color: rgba(11, 21, 48, 0.85);
+      color: #93c5fd;
+      transition: all 0.14s ease;
+    }
+    .sub-cat-btn.active {
+      border-color: #38bdf8;
+      background-color: #0284c7;
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(14, 165, 233, 0.35);
+    }
+    .sub-cat-btn:not(.active):hover {
+      background-color: rgba(56, 189, 248, 0.16);
+      color: #ffffff;
+    }
+
     .task-card {
       background-color: rgba(21, 39, 82, 0.7);
       border: 1px solid #243b6b;
@@ -236,7 +254,7 @@
             title="Add to Home Screen"
             class="no-print text-xs font-semibold text-blue-200 hover:text-white bg-[#152752] hover:bg-[#1e3770] border border-[#2d4882] rounded-lg px-2.5 py-1.5 transition cursor-pointer"
           >
-            Add to Home Screen
+            + Home Screen
           </button>
         </div>
       </div>
@@ -315,6 +333,25 @@
         >
           + Log Day
         </button>
+      </div>
+
+      <!-- Smaller Backup / Restore Data File Buttons -->
+      <div class="no-print flex items-center justify-end gap-2 mt-3 pt-3 border-t border-[#243b6b]/70">
+        <button
+          type="button"
+          id="btn-export-data"
+          class="text-xs font-medium text-blue-200 hover:text-white bg-[#152752] hover:bg-[#1e3770] border border-[#2d4882] rounded-lg px-3 py-1.5 transition cursor-pointer"
+        >
+          Download data file (.json)
+        </button>
+        <button
+          type="button"
+          id="btn-import-data"
+          class="text-xs font-medium text-blue-200 hover:text-white bg-[#152752] hover:bg-[#1e3770] border border-[#2d4882] rounded-lg px-3 py-1.5 transition cursor-pointer"
+        >
+          Import file
+        </button>
+        <input id="input-import-data" type="file" accept=".json,application/json" class="hidden" aria-label="Import OT data file" />
       </div>
     </main>
 
@@ -473,7 +510,7 @@
     </div>
   </div>
 
-  <!-- Add to Home Screen Modal (only opens when user clicks "Add to Home Screen") -->
+  <!-- Add to Home Screen Modal (only opens when user clicks "+ Home Screen") -->
   <div
     id="homescreen-modal"
     class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4 z-50"
@@ -580,9 +617,11 @@
     (function () {
       const STORAGE_KEY = 'private_ot_work_records_v3';
       const VERSION_KEY = 'private_ot_app_version';
-      const APP_VERSION = '2.7';
+      const APP_VERSION = '2.8';
       const MAX_WORKS_PER_PAGE = 10;
       const TASK_CATEGORIES = ['FU', 'Clinic', 'Implant', 'PD', 'Visit', 'CL', 'MRI', 'Others'];
+      const IMPLANT_DEVICES = ['PPM', 'ICD', 'CRTD', 'CRT', 'EV-ICD', 'Micra', 'LinQ'];
+      const IMPLANT_OPTIONS = ['A-BBP', 'RV-LBBaP', 'LV-LBBaP'];
       const HOSPITAL_LIST = [
         'Air Force', 'Army', 'B.Care', 'Bang Phli', 'Bangkok Hat Yai', 'Bangkok Heart',
         'Bangkok Pattaya', 'Bangpakok 3', 'Bangpakok 9', 'Banphaeo',
@@ -613,6 +652,8 @@
           id: id,
           categories: [],
           otherCategory: '',
+          implantDevices: [],
+          implantOptions: [],
           name: '',
           description: '',
           startHr: '',
@@ -652,6 +693,16 @@
         return parts.join('+');
       }
 
+      function getImplantDetailLabel(item) {
+        if (!item) return '';
+        const selectedCats = getSelectedCategories(item);
+        if (!selectedCats.includes('Implant')) return '';
+        const devs = Array.isArray(item.implantDevices) ? item.implantDevices : [];
+        const opts = Array.isArray(item.implantOptions) ? item.implantOptions : [];
+        const combined = [...devs, ...opts].filter(Boolean);
+        return combined.join(', ');
+      }
+
       function getTaskDisplayTitle(item, fallbackIdx) {
         const baseName = String((item && item.name) || '').trim();
         const catLabel = getCategoryLabel(item);
@@ -688,6 +739,9 @@
         btnSavePdf: document.getElementById('btn-save-pdf'),
         btnSavePng: document.getElementById('btn-save-png'),
         btnAddLog: document.getElementById('btn-add-log'),
+        btnExportData: document.getElementById('btn-export-data'),
+        btnImportData: document.getElementById('btn-import-data'),
+        inputImportData: document.getElementById('input-import-data'),
         btnClearLog: document.getElementById('btn-clear-log'),
         historyList: document.getElementById('history-list'),
         historyBadge: document.getElementById('history-total-badge'),
@@ -939,6 +993,31 @@
                   />`
                 : '';
 
+            const selImplantDevices = Array.isArray(task.implantDevices) ? task.implantDevices : [];
+            const selImplantOptions = Array.isArray(task.implantOptions) ? task.implantOptions : [];
+            const implantSubHtml = selectedCats.includes('Implant')
+              ? `<div class="bg-[#0b1530]/90 border border-sky-400/35 rounded-xl p-2.5 space-y-2">
+                  <div>
+                    <p class="text-[10px] font-semibold uppercase tracking-wider text-sky-300/85 mb-1.5">Implant Type</p>
+                    <div class="flex flex-wrap gap-1.5">
+                      ${IMPLANT_DEVICES.map((dev) => {
+                        const active = selImplantDevices.includes(dev);
+                        return `<button type="button" data-implant-dev="${escapeHtml(dev)}" data-id="${task.id}" aria-pressed="${active ? 'true' : 'false'}" class="sub-cat-btn ${active ? 'active' : ''} px-2 py-0.5 text-[11px] font-semibold cursor-pointer">${escapeHtml(dev)}</button>`;
+                      }).join('')}
+                    </div>
+                  </div>
+                  <div>
+                    <p class="text-[10px] font-semibold uppercase tracking-wider text-sky-300/75 mb-1.5">Optional</p>
+                    <div class="flex flex-wrap gap-1.5">
+                      ${IMPLANT_OPTIONS.map((opt) => {
+                        const active = selImplantOptions.includes(opt);
+                        return `<button type="button" data-implant-opt="${escapeHtml(opt)}" data-id="${task.id}" aria-pressed="${active ? 'true' : 'false'}" class="sub-cat-btn ${active ? 'active' : ''} px-2 py-0.5 text-[11px] font-semibold cursor-pointer">${escapeHtml(opt)}</button>`;
+                      }).join('')}
+                    </div>
+                  </div>
+                </div>`
+              : '';
+
             return `
               <div class="task-card p-4 sm:p-5 space-y-4 overflow-visible" data-task-id="${task.id}">
                 <div class="space-y-2.5">
@@ -966,6 +1045,7 @@
                     <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Work ${idx + 1} type">
                       ${catButtonsHtml}
                     </div>
+                    ${implantSubHtml}
                     ${otherInputHtml}
                   </div>
 
@@ -1101,6 +1181,10 @@
                 const departStr = t.excludeDepart ? 'Excluded' : (t.depart || '—');
                 const endStr = t.excludeArriveBack ? 'Excluded' : (t.arriveBack || '—');
                 const titleStr = t.displayTitle || getTaskDisplayTitle(t, i);
+                const implantStr = t.implantDetail || getImplantDetailLabel(t);
+                const implantHtml = implantStr
+                  ? `<div class="text-[11px] text-sky-300 font-semibold mt-0.5">${escapeHtml(implantStr)}</div>`
+                  : '';
                 const descHtml = t.description && t.description.trim()
                   ? `<div class="text-[11px] text-blue-200/80 italic mt-0.5">${escapeHtml(t.description.trim())}</div>`
                   : '';
@@ -1111,6 +1195,7 @@
                   <div class="text-xs text-blue-200/85 mt-1.5 pl-2 border-l-2 border-blue-500/40">
                     <span class="font-semibold text-white">${escapeHtml(titleStr)}</span>
                     <span class="text-blue-300 ml-1">(${formatShortDuration(t.otMins)})</span>
+                    ${implantHtml}
                     <div class="text-[11px] text-blue-300/75">
                       Travel Start: ${escapeHtml(startStr)} · Arrive: ${escapeHtml(arriveStr)} · Depart: ${escapeHtml(departStr)} · Travel End: ${escapeHtml(endStr)}
                     </div>
@@ -1223,6 +1308,7 @@
                 date: rec.date || '—',
                 dayType: rec.dayType === 'Weekend' ? 'Weekend' : 'Weekday',
                 name: t.displayTitle || getTaskDisplayTitle(t, idx),
+                implantDetail: String(t.implantDetail || getImplantDetailLabel(t) || '').trim(),
                 description: String(t.description || '').trim(),
                 deductText: t.hasDeductedTime ? ('deducted time (' + formatShortDuration(t.deductMins || 0) + ')') : '',
                 start: t.excludeStart ? 'Excluded' : (t.start || '—'),
@@ -1242,6 +1328,7 @@
               date: dateStr,
               dayType: state.dayType === 'Weekend' ? 'Weekend' : 'Weekday',
               name: getTaskDisplayTitle(task, idx),
+              implantDetail: getImplantDetailLabel(task),
               description: String(task.description || '').trim(),
               deductText: task.hasDeductedTime ? ('deducted time (' + formatShortDuration(m.deductMins || 0) + ')') : '',
               start: task.excludeStart ? 'Excluded' : (m.start ? m.start.formatted : '—'),
@@ -1310,6 +1397,11 @@
           mCtx.font = 'bold 24px Inter, Arial, sans-serif';
           const titleLines = wrapTextLines(mCtx, row.name, hospitalMaxTextW);
 
+          mCtx.font = '600 20px Inter, Arial, sans-serif';
+          const implantLines = row.implantDetail && row.implantDetail.trim()
+            ? wrapTextLines(mCtx, row.implantDetail, hospitalMaxTextW)
+            : [];
+
           mCtx.font = '500 20px Inter, Arial, sans-serif';
           const descLines = row.description && row.description.trim()
             ? wrapTextLines(mCtx, row.description, hospitalMaxTextW)
@@ -1321,11 +1413,12 @@
             : [];
 
           let contentH = Math.max(1, titleLines.length) * titleLineH;
+          if (implantLines.length > 0) contentH += 6 + implantLines.length * subLineH;
           if (descLines.length > 0) contentH += 6 + descLines.length * subLineH;
           if (deductLines.length > 0) contentH += 6 + deductLines.length * subLineH;
 
           const computedH = Math.max(minRowH, contentH + cellPadY * 2);
-          rowLayouts.set(row, { titleLines, descLines, deductLines, contentH, rowH: computedH });
+          rowLayouts.set(row, { titleLines, implantLines, descLines, deductLines, contentH, rowH: computedH });
         });
 
         const bodyH = pageItems.reduce((h, item) => {
@@ -1499,6 +1592,16 @@
                 lineY += titleLineH;
                 ctx.fillText(line, x + 14, lineY - 6);
               });
+
+              if (layout.implantLines && layout.implantLines.length > 0) {
+                lineY += 6;
+                ctx.fillStyle = '#1d4ed8';
+                ctx.font = '600 20px Inter, Arial, sans-serif';
+                layout.implantLines.forEach((line) => {
+                  lineY += subLineH;
+                  ctx.fillText(line, x + 14, lineY - 5);
+                });
+              }
 
               if (layout.descLines.length > 0) {
                 lineY += 6;
@@ -2027,6 +2130,9 @@
           serializedTasks.push({
             categories: [...getSelectedCategories(task)],
             otherCategory: String(task.otherCategory || '').trim(),
+            implantDevices: Array.isArray(task.implantDevices) ? [...task.implantDevices] : [],
+            implantOptions: Array.isArray(task.implantOptions) ? [...task.implantOptions] : [],
+            implantDetail: getImplantDetailLabel(task),
             name: task.name.trim(),
             displayTitle: getTaskDisplayTitle(task, idx),
             description: String(task.description || '').trim(),
@@ -2292,6 +2398,34 @@
           return;
         }
 
+        const devBtn = e.target.closest('[data-implant-dev]');
+        if (devBtn) {
+          const id = Number(devBtn.getAttribute('data-id'));
+          const dev = devBtn.getAttribute('data-implant-dev');
+          const task = state.tasks.find((t) => t.id === id);
+          if (!task) return;
+          if (!Array.isArray(task.implantDevices)) task.implantDevices = [];
+          const i = task.implantDevices.indexOf(dev);
+          if (i >= 0) task.implantDevices.splice(i, 1);
+          else task.implantDevices.push(dev);
+          renderTasks();
+          return;
+        }
+
+        const optBtn = e.target.closest('[data-implant-opt]');
+        if (optBtn) {
+          const id = Number(optBtn.getAttribute('data-id'));
+          const opt = optBtn.getAttribute('data-implant-opt');
+          const task = state.tasks.find((t) => t.id === id);
+          if (!task) return;
+          if (!Array.isArray(task.implantOptions)) task.implantOptions = [];
+          const i = task.implantOptions.indexOf(opt);
+          if (i >= 0) task.implantOptions.splice(i, 1);
+          else task.implantOptions.push(opt);
+          renderTasks();
+          return;
+        }
+
         const catBtn = e.target.closest('[data-cat-btn]');
         if (catBtn) {
           const id = Number(catBtn.getAttribute('data-id'));
@@ -2361,6 +2495,57 @@
       el.btnSavePng.addEventListener('click', handleSavePng);
       el.btnSavePdf.addEventListener('click', handleSavePdf);
       el.btnAddLog.addEventListener('click', handleAddLog);
+
+      el.btnExportData.addEventListener('click', () => {
+        const dateStr = el.date.value || state.date;
+        const payload = {
+          app: 'OT Work Record',
+          version: APP_VERSION,
+          exportedAt: new Date().toISOString(),
+          records: sortRecordsChronologically(state.records)
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'OT-work-data-' + dateStr + '.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Downloaded data file (' + state.records.length + (state.records.length === 1 ? ' day)' : ' days)'));
+      });
+
+      el.btnImportData.addEventListener('click', () => {
+        el.inputImportData.value = '';
+        el.inputImportData.click();
+      });
+
+      el.inputImportData.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || ''));
+            const imported = Array.isArray(parsed)
+              ? parsed
+              : (parsed && Array.isArray(parsed.records) ? parsed.records : null);
+            if (!imported) {
+              showToast('Invalid OT data file format');
+              return;
+            }
+            state.records = imported;
+            saveRecords();
+            renderHistory();
+            if (state.drawerOpen) renderLiveExportPreview();
+            showToast('Imported ' + imported.length + (imported.length === 1 ? ' day into OT History' : ' days into OT History'));
+          } catch (err) {
+            showToast('Could not read data file');
+          }
+        };
+        reader.readAsText(file);
+      });
 
       el.btnClearLog.addEventListener('click', () => {
         state.records = [];
@@ -2541,6 +2726,21 @@
                 </div>
               </div>
               <div class="absolute right-0 top-1/2 -translate-y-1/2 bg-gradient-to-br from-white to-blue-400 text-[#0f1d3d] text-[9px] font-bold px-1.5 py-3 rounded-l-lg shadow">«</div>
+            </div>
+          `
+        },
+        {
+          title: '6. Backup & Import Your Data File',
+          desc: 'Use the smaller Download data file button to save a backup of all your logged OT records, and tap Import file anytime later to upload it back and restore your entire history.',
+          visual: `
+            <div class="w-full max-w-xs space-y-3 text-center">
+              <div class="flex items-center justify-center gap-2.5">
+                <span class="px-3 py-1.5 rounded-lg bg-[#152752] border border-blue-400/60 text-[11px] font-semibold text-blue-100 anim-pulse-blue">Download data file</span>
+                <span class="px-3 py-1.5 rounded-lg bg-[#152752] border border-sky-400/60 text-[11px] font-semibold text-sky-200 anim-float">Import file</span>
+              </div>
+              <div class="bg-[#0f1d3d] border border-[#243b6b] rounded-lg px-3 py-2 text-[10px] text-blue-200/85">
+                OT-work-data.json → restores all Saved OT History
+              </div>
             </div>
           `
         }
