@@ -456,24 +456,30 @@
     (function () {
       const STORAGE_KEY = 'private_ot_work_records_v3';
       const MAX_WORKS_PER_PAGE = 10;
-      const TASK_CATEGORIES = ['FU', 'Clinic', 'Implant', 'PD', 'Visit', 'CL', 'Others'];
+      const TASK_CATEGORIES = ['FU', 'Clinic', 'Implant', 'PD', 'Visit', 'CL', 'MRI', 'Others'];
       const HOSPITAL_LIST = [
-        'Air Force', 'Army', 'B.Care', 'Bang Phli', 'Bangkok Heart', 'Bangkok Pattaya',
-        'Banphaeo', 'BGH Korat (Nakhon Ratchasima)', 'BGH Phuket', 'BGH Udon Thani',
-        'BI', 'BKH Korat (Nakhon Ratchasima)', 'BMC', 'BMC-CM', 'BNH', 'CardioCore',
-        'CCIT', 'CGH Phahol', 'CGH Sai Mai', 'Chaopraya', 'Charoenkrung', 'Chula',
-        'Chulabhorn', 'CMU', 'Huachiew', 'Kasemrad', 'Krungthai Western', 'Mahachai 1',
-        'Nakhon Pathom', 'Navy', 'Ongkharak', 'Pet Praram 9', 'Petcharavej',
-        'Phatara-Thonburi', 'Phatthalung', 'Phetpunya', 'Phyathai 2', 'Piyavate',
-        'Police', 'Praram 9', 'PSU', 'PYT 3', 'PYT Nawamin', 'PYT Phaholyothin',
-        'PYT Sriracha', 'QSHC', 'Rajthanee', 'Rajvithi', 'Rama', 'Ramkhamhaeng',
-        'Ratchaburi', 'Ruamjairak', 'Sakon Nakhon', 'Sattahip', 'SiPH', 'Siriraj',
-        'Sisaket', 'SMV', 'SMV Srinakarin', 'SMV Sriracha', 'SMV Thonburi', 'Srisawan',
+        'Air Force', 'Army', 'B.Care', 'Bang Phli', 'Bangkok Hat Yai', 'Bangkok Heart',
+        'Bangkok Pattaya', 'Bangpakok 3', 'Bangpakok 9', 'Banphaeo',
+        'BGH Korat (Nakhon Ratchasima)', 'BGH Phuket', 'BGH Udon Thani', 'BI',
+        'BKH Korat (Nakhon Ratchasima)', 'BMC', 'BMC-CM', 'BNH', 'BUMC', 'CardioCore',
+        'CCIT', 'CGH Phahol', 'CGH Sai Mai', 'Chaopraya', 'Charoenkrung', 'Chonburi',
+        'Chonprathan', 'Chula', 'Chulabhorn', 'CMU', 'Golden Jubilee', 'Hua Hin',
+        'Huachiew', 'Kasemrad', 'Kasemrad Prachachuen', 'Krathum Baen',
+        'Krungthai Western', 'Mahachai 1', 'Mahachai Petcharat', 'Mongkutwattana',
+        'Nakhon Pathom', 'Nakornthon', 'Navy', 'Ongkharak', 'Pet Praram 9',
+        'Pet Thonglor (Vet Thonglor)', 'Petcharavej', 'Phatara-Thonburi', 'Phatthalung',
+        'Phetpunya', 'Phyathai 2', 'Piyavate', 'Police', 'Prachachuen MRI',
+        'Prachachuen Samut Sakhon', 'Prachachuen Silom MRI', 'Prapokklao', 'Praram 9',
+        'PSU', 'PYT 3', 'PYT Nawamin', 'PYT Phaholyothin', 'PYT Sriracha', 'QSHC',
+        'Rajthanee', 'Rajvithi', 'Rama', 'Ramkhamhaeng', 'Ratchaburi', 'Ruamjairak',
+        'Sakon Nakhon', 'Samut Sakhon', 'Sattahip', 'SiPH', 'Siriraj', 'Sisaket',
+        'SMV', 'SMV Srinakarin', 'SMV Sriracha', 'SMV Thonburi', 'Srisawan',
         'St. Louis', 'Sukhumvit', 'Sunpasit', 'Surat Thani', 'Surin',
         'Synphaet Ramintra', 'Synphaet Srinakarin', 'Taksin', 'Thainakarin',
         'Thammasat', 'Thonburi', 'Thonburi 1', 'Thonburi 2 / Thawi Watthana',
-        'Ubonrak', 'Vejthani', 'Veterans', 'Vibharam Pattanakarn', 'Vibhavadi',
-        'Vichaiyut', 'VPR Pak Kret', 'Wattanapat Trang', 'ไตภูมิ', 'อุรุพงศ์'
+        'Thonburi Bamrungmuang', 'Ubonrak', 'Vajira', 'Vejthani', 'Veterans',
+        'Vibharam Pattanakarn', 'Vibhavadi', 'Vichaiyut', 'VPR Pak Kret',
+        'Wattanapat Trang', 'ไตภูมิ', 'อุรุพงศ์'
       ];
 
       function createEmptyTask(id) {
