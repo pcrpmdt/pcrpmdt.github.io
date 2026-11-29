@@ -1,0 +1,1554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1736" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="OT Record" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%230b1736'/%3E%3Ccircle cx='64' cy='64' r='40' fill='none' stroke='%2360a5fa' stroke-width='8'/%3E%3Cpath d='M64 40v24l18 12' fill='none' stroke='%23ffffff' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%230b1736'/%3E%3Ccircle cx='64' cy='64' r='40' fill='none' stroke='%2360a5fa' stroke-width='8'/%3E%3Cpath d='M64 40v24l18 12' fill='none' stroke='%23ffffff' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <title>OT Work Record</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-deep: #071026;
+      --bg-card: #0f1d3d;
+      --bg-elevated: #152752;
+      --border-subtle: #243b6b;
+      --accent-blue: #3b82f6;
+      --accent-sky: #60a5fa;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: radial-gradient(circle at top, #10234d 0%, #071026 65%);
+      color: #e2e8f0;
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(0.85) sepia(0.2) saturate(2) hue-rotate(190deg);
+      cursor: pointer;
+    }
+
+    .underline-input {
+      border: none;
+      border-bottom: 2px solid #4768a8;
+      background: transparent;
+      text-align: center;
+      font-weight: 600;
+      color: #f8fafc;
+      outline: none;
+      transition: border-color 0.15s ease, background-color 0.15s ease, opacity 0.15s ease;
+    }
+    .underline-input::placeholder {
+      color: #4f6b9e;
+    }
+    .underline-input:focus {
+      border-bottom-color: #60a5fa;
+      background-color: rgba(96, 165, 250, 0.08);
+    }
+    .underline-input:disabled {
+      opacity: 0.35;
+      border-bottom-style: dashed;
+      cursor: not-allowed;
+    }
+
+    .day-btn {
+      border: 2px solid transparent;
+      border-radius: 12px;
+      transition: all 0.15s ease;
+    }
+    .day-btn.active {
+      border-color: #60a5fa;
+      background-color: #172e63;
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(59, 130, 246, 0.25);
+    }
+    .day-btn:not(.active) {
+      color: #8ea5d1;
+    }
+    .day-btn:not(.active):hover {
+      background-color: rgba(255, 255, 255, 0.05);
+      color: #dbeafe;
+    }
+
+    .task-card {
+      background-color: rgba(21, 39, 82, 0.7);
+      border: 1px solid #243b6b;
+      border-radius: 16px;
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        color: #111827;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen py-6 sm:py-8 px-3 sm:px-6">
+  <div class="max-w-xl mx-auto space-y-6">
+    <!-- Main OT Work Record Card -->
+    <main id="record-card" class="bg-[#0f1d3d] rounded-2xl shadow-2xl border border-[#243b6b] p-4 sm:p-7">
+      <!-- Top Header -->
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">OT work record</h1>
+          <p class="text-xs text-blue-300/75 mt-0.5">Private daily overtime tracker</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <label for="ot-date" class="sr-only">Work Date</label>
+          <input
+            id="ot-date"
+            type="date"
+            class="text-sm font-medium text-blue-100 bg-[#152752] border border-[#2d4882] rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-400"
+          />
+          <button
+            type="button"
+            id="btn-homescreen"
+            title="Add to Home Screen"
+            class="no-print text-xs font-semibold text-blue-200 hover:text-white bg-[#152752] hover:bg-[#1e3770] border border-[#2d4882] rounded-lg px-2.5 py-1.5 transition cursor-pointer"
+          >
+            + Home Screen
+          </button>
+        </div>
+      </div>
+
+      <!-- Weekday / Weekend Selector -->
+      <div class="flex items-center justify-center gap-4 sm:gap-8 mb-6" role="group" aria-label="Day type">
+        <button
+          type="button"
+          id="btn-weekday"
+          data-day="Weekday"
+          class="day-btn active px-6 py-2 text-lg sm:text-xl font-semibold cursor-pointer"
+        >
+          Weekday
+        </button>
+        <button
+          type="button"
+          id="btn-weekend"
+          data-day="Weekend"
+          class="day-btn px-6 py-2 text-lg sm:text-xl font-semibold cursor-pointer"
+        >
+          Weekend
+        </button>
+      </div>
+
+      <!-- Dynamic Task List Container -->
+      <div id="tasks-container" class="space-y-4 mb-4"></div>
+
+      <!-- Plus Button to Add More Task / Work -->
+      <div class="no-print mb-6">
+        <button
+          type="button"
+          id="btn-add-task"
+          class="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-dashed border-blue-400/50 bg-blue-500/10 hover:bg-blue-500/20 text-blue-200 hover:text-white font-semibold text-sm transition cursor-pointer"
+        >
+          <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-blue-500 text-white text-base leading-none">+</span>
+          <span>Add another task / work</span>
+        </button>
+      </div>
+
+      <!-- Live Daily Summary Strip -->
+      <div id="summary-box" class="bg-[#0b1530] border border-[#243b6b] rounded-xl p-4 mb-6">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p class="text-xs font-medium uppercase tracking-wider text-blue-300/80">Total Daily OT Duration</p>
+            <p id="total-ot-display" class="text-xl font-bold text-white mt-0.5">—</p>
+          </div>
+          <div class="text-right">
+            <p class="text-xs font-medium uppercase tracking-wider text-blue-300/80">On-Site Total</p>
+            <p id="onsite-display" class="text-sm font-semibold text-blue-200 mt-1">—</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Action Buttons (Save pdf / Save png. / Log Day) -->
+      <div class="no-print flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-3 flex-1">
+          <button
+            type="button"
+            id="btn-save-pdf"
+            class="flex-1 bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white font-semibold py-2.5 px-4 rounded-xl transition cursor-pointer text-base shadow-md shadow-blue-950/50"
+          >
+            Save pdf
+          </button>
+          <button
+            type="button"
+            id="btn-save-png"
+            class="flex-1 bg-[#152752] hover:bg-[#1d356e] active:bg-[#102044] text-blue-100 border border-blue-400/60 font-semibold py-2.5 px-4 rounded-xl transition cursor-pointer text-base"
+          >
+            Save png.
+          </button>
+        </div>
+        <button
+          type="button"
+          id="btn-add-log"
+          class="bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-semibold py-2.5 px-4 rounded-xl transition cursor-pointer text-sm sm:text-base"
+        >
+          + Log Day
+        </button>
+      </div>
+    </main>
+
+    <!-- Private Local Record Log -->
+    <section class="no-print bg-[#0f1d3d] rounded-2xl shadow-xl border border-[#243b6b] p-5 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <h2 class="text-base font-bold text-white">Saved OT History</h2>
+          <p class="text-xs text-blue-300/75">Exporting PDF/PNG saves this entire log (max 7 works per page)</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="history-total-badge" class="text-xs font-semibold bg-[#152752] text-blue-200 border border-[#2d4882] px-2.5 py-1 rounded-full">
+            0h 0m total
+          </span>
+          <button
+            type="button"
+            id="btn-clear-log"
+            class="text-xs font-medium text-rose-400 hover:text-rose-300 px-2 py-1 rounded-lg hover:bg-rose-500/10 transition cursor-pointer hidden"
+          >
+            Clear all
+          </button>
+        </div>
+      </div>
+
+      <div id="history-list" class="space-y-2.5">
+        <p class="text-sm text-blue-300/60 text-center py-4">No entries logged yet. Fill in your times and click "+ Log Day".</p>
+      </div>
+    </section>
+
+    <!-- Live Export File Preview (Exact PDF / PNG Table Format) -->
+    <section class="no-print bg-[#0f1d3d] rounded-2xl shadow-xl border border-[#243b6b] p-5 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <h2 class="text-base font-bold text-white">Export File Preview</h2>
+          <p id="live-preview-subtitle" class="text-xs text-blue-300/75">Exact PDF / PNG table format (max 7 works per page)</p>
+        </div>
+        <span id="live-preview-pages-badge" class="text-xs font-semibold bg-[#152752] text-blue-200 border border-[#2d4882] px-2.5 py-1 rounded-full">
+          1 page
+        </span>
+      </div>
+      <div id="live-export-preview" class="space-y-4"></div>
+    </section>
+  </div>
+
+  <!-- Export Preview & Download Modal (PNG & PDF, multi-page aware) -->
+  <div
+    id="export-modal"
+    class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4 z-50"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="export-modal-title"
+  >
+    <div class="bg-[#0f1d3d] border border-[#2d4882] rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between gap-2 px-5 py-4 border-b border-[#243b6b]">
+        <div>
+          <h3 id="export-modal-title" class="text-base sm:text-lg font-bold text-white">Export Record</h3>
+          <p id="export-modal-subtitle" class="text-xs text-blue-300/80 mt-0.5"></p>
+        </div>
+        <button
+          type="button"
+          id="btn-close-export"
+          aria-label="Close export preview"
+          class="text-blue-300 hover:text-white text-xl leading-none px-2 py-1 rounded-lg hover:bg-white/10 cursor-pointer"
+        >
+          &times;
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4">
+        <p id="export-tip" class="text-xs text-blue-200/90 bg-[#0b1530] border border-[#243b6b] rounded-xl px-3.5 py-2.5 leading-relaxed"></p>
+
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <button
+            type="button"
+            id="btn-export-share"
+            class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2.5 px-4 rounded-xl text-sm transition cursor-pointer"
+          >
+            Save to Photos / Share
+          </button>
+          <a
+            id="btn-export-download"
+            href="#"
+            download="OT-work-record.pdf"
+            class="flex-1 text-center bg-blue-600 hover:bg-blue-500 text-white font-semibold py-2.5 px-4 rounded-xl text-sm transition cursor-pointer"
+          >
+            Download File
+          </a>
+        </div>
+
+        <button
+          type="button"
+          id="btn-export-print"
+          class="hidden w-full bg-[#152752] hover:bg-[#1e3770] text-blue-100 border border-blue-400/50 font-semibold py-2 px-4 rounded-xl text-xs transition cursor-pointer"
+        >
+          Print / Save via System PDF
+        </button>
+
+        <div id="export-pages-container" class="space-y-4"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add to Home Screen Modal (only opens when user clicks "+ Home Screen") -->
+  <div
+    id="homescreen-modal"
+    class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4 z-50"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="homescreen-modal-title"
+  >
+    <div class="bg-[#0f1d3d] border border-[#2d4882] rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <h3 id="homescreen-modal-title" class="text-lg font-bold text-white">Add to Home Screen</h3>
+        <button
+          type="button"
+          id="btn-close-modal"
+          aria-label="Close modal"
+          class="text-blue-300 hover:text-white text-xl leading-none px-2 py-1 rounded-lg hover:bg-white/10 cursor-pointer"
+        >
+          &times;
+        </button>
+      </div>
+      <ol class="list-decimal list-inside space-y-2 text-sm text-blue-100 bg-[#0b1530] border border-[#243b6b] rounded-xl p-4 leading-relaxed">
+        <li>Open this app link in your browser.</li>
+        <li>Tap the <strong>Share</strong> button and choose <strong>Add to Home Screen</strong>.</li>
+      </ol>
+      <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+        <button
+          type="button"
+          id="btn-copy-app-link"
+          class="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-semibold py-2.5 px-4 rounded-xl text-sm transition cursor-pointer"
+        >
+          Copy Link
+        </button>
+        <button
+          type="button"
+          id="btn-download-html"
+          class="flex-1 bg-[#152752] hover:bg-[#1e3770] text-blue-100 border border-blue-400/50 font-semibold py-2.5 px-4 rounded-xl text-sm transition cursor-pointer"
+        >
+          Download HTML
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-blue-600 text-white text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 z-50"
+  ></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'private_ot_work_records_v2';
+      const MAX_WORKS_PER_PAGE = 7;
+
+      function createEmptyTask(id) {
+        return {
+          id: id,
+          name: '',
+          startHr: '',
+          startMin: '',
+          arriveHr: '',
+          arriveMin: '',
+          departHr: '',
+          departMin: '',
+          arriveBackHr: '',
+          arriveBackMin: '',
+          excludeArriveBack: false
+        };
+      }
+
+      const state = {
+        date: new Date().toISOString().slice(0, 10),
+        dayType: 'Weekday',
+        nextTaskId: 2,
+        tasks: [createEmptyTask(1)],
+        records: [],
+        exportAsset: {
+          mode: 'png',
+          pdfBlob: null,
+          pdfUrl: null,
+          pdfFilename: '',
+          pngPages: []
+        }
+      };
+
+      const el = {
+        date: document.getElementById('ot-date'),
+        btnWeekday: document.getElementById('btn-weekday'),
+        btnWeekend: document.getElementById('btn-weekend'),
+        tasksContainer: document.getElementById('tasks-container'),
+        btnAddTask: document.getElementById('btn-add-task'),
+        totalDisplay: document.getElementById('total-ot-display'),
+        onsiteDisplay: document.getElementById('onsite-display'),
+        btnSavePdf: document.getElementById('btn-save-pdf'),
+        btnSavePng: document.getElementById('btn-save-png'),
+        btnAddLog: document.getElementById('btn-add-log'),
+        btnClearLog: document.getElementById('btn-clear-log'),
+        historyList: document.getElementById('history-list'),
+        historyBadge: document.getElementById('history-total-badge'),
+        livePreviewContainer: document.getElementById('live-export-preview'),
+        livePreviewSubtitle: document.getElementById('live-preview-subtitle'),
+        livePreviewPagesBadge: document.getElementById('live-preview-pages-badge'),
+        btnHomescreen: document.getElementById('btn-homescreen'),
+        modal: document.getElementById('homescreen-modal'),
+        btnCloseModal: document.getElementById('btn-close-modal'),
+        btnCopyAppLink: document.getElementById('btn-copy-app-link'),
+        btnDownloadHtml: document.getElementById('btn-download-html'),
+        exportModal: document.getElementById('export-modal'),
+        exportTitle: document.getElementById('export-modal-title'),
+        exportSubtitle: document.getElementById('export-modal-subtitle'),
+        exportTip: document.getElementById('export-tip'),
+        exportPagesContainer: document.getElementById('export-pages-container'),
+        btnCloseExport: document.getElementById('btn-close-export'),
+        btnExportShare: document.getElementById('btn-export-share'),
+        btnExportDownload: document.getElementById('btn-export-download'),
+        btnExportPrint: document.getElementById('btn-export-print'),
+        toast: document.getElementById('toast')
+      };
+
+      let toastTimer = null;
+      function showToast(msg) {
+        el.toast.textContent = msg;
+        el.toast.classList.remove('opacity-0');
+        el.toast.classList.add('opacity-100');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.toast.classList.remove('opacity-100');
+          el.toast.classList.add('opacity-0');
+        }, 2600);
+      }
+
+      function loadRecords() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) state.records = parsed;
+          }
+        } catch (e) {
+          state.records = [];
+        }
+      }
+
+      function saveRecords() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.records));
+        } catch (e) {
+          // Ignore storage quota or sandbox errors
+        }
+      }
+
+      function pad2(n) {
+        return String(n).padStart(2, '0');
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function parseTimeValues(hRaw, mRaw) {
+        const hs = String(hRaw || '').trim();
+        const ms = String(mRaw || '').trim();
+        if (hs === '' && ms === '') return null;
+        const h = hs === '' ? 0 : parseInt(hs, 10);
+        const m = ms === '' ? 0 : parseInt(ms, 10);
+        if (Number.isNaN(h) || Number.isNaN(m) || h < 0 || h > 23 || m < 0 || m > 59) {
+          return null;
+        }
+        return { h, m, totalMins: h * 60 + m, formatted: pad2(h) + ':' + pad2(m) };
+      }
+
+      function diffMinutes(fromMins, toMins) {
+        let diff = toMins - fromMins;
+        if (diff < 0) diff += 1440;
+        return diff;
+      }
+
+      function formatDuration(mins) {
+        if (mins === null || Number.isNaN(mins)) return '—';
+        const h = Math.floor(mins / 60);
+        const m = mins % 60;
+        return h + 'h ' + m + 'm (' + (mins / 60).toFixed(2) + ' hrs)';
+      }
+
+      function formatShortDuration(mins) {
+        if (mins === null || Number.isNaN(mins)) return '—';
+        const h = Math.floor(mins / 60);
+        const m = mins % 60;
+        return h + 'h ' + m + 'm';
+      }
+
+      function computeTaskMetrics(task) {
+        const start = parseTimeValues(task.startHr, task.startMin);
+        const arrive = parseTimeValues(task.arriveHr, task.arriveMin);
+        const depart = parseTimeValues(task.departHr, task.departMin);
+        const arriveBack = task.excludeArriveBack
+          ? null
+          : parseTimeValues(task.arriveBackHr, task.arriveBackMin);
+
+        let otMins = null;
+        if (start) {
+          if (task.excludeArriveBack) {
+            if (depart) otMins = diffMinutes(start.totalMins, depart.totalMins);
+          } else {
+            if (arriveBack) {
+              otMins = diffMinutes(start.totalMins, arriveBack.totalMins);
+            } else if (depart) {
+              otMins = diffMinutes(start.totalMins, depart.totalMins);
+            }
+          }
+        }
+
+        const onsiteMins = arrive && depart ? diffMinutes(arrive.totalMins, depart.totalMins) : null;
+
+        return { start, arrive, depart, arriveBack, otMins, onsiteMins };
+      }
+
+      function updateSummary() {
+        let totalOt = 0;
+        let hasOt = false;
+        let totalOnsite = 0;
+        let hasOnsite = false;
+
+        state.tasks.forEach((task) => {
+          const m = computeTaskMetrics(task);
+          const badge = document.querySelector('[data-task-duration="' + task.id + '"]');
+          if (badge) {
+            badge.textContent = m.otMins !== null ? formatShortDuration(m.otMins) : '—';
+          }
+          if (m.otMins !== null) {
+            totalOt += m.otMins;
+            hasOt = true;
+          }
+          if (m.onsiteMins !== null) {
+            totalOnsite += m.onsiteMins;
+            hasOnsite = true;
+          }
+        });
+
+        el.totalDisplay.textContent = hasOt ? formatDuration(totalOt) : '—';
+        el.onsiteDisplay.textContent = hasOnsite ? formatDuration(totalOnsite) : '—';
+        scheduleLivePreview();
+      }
+
+      function setDayType(dayType) {
+        state.dayType = dayType;
+        if (dayType === 'Weekday') {
+          el.btnWeekday.classList.add('active');
+          el.btnWeekend.classList.remove('active');
+        } else {
+          el.btnWeekend.classList.add('active');
+          el.btnWeekday.classList.remove('active');
+        }
+        scheduleLivePreview();
+      }
+
+      function renderTimeRow(task, idx, label, hrField, minField, disabled) {
+        const disabledAttr = disabled ? 'disabled' : '';
+        const dimClass = disabled ? 'opacity-45' : '';
+        return `
+          <div class="flex items-center justify-between gap-2 pr-1.5 sm:pr-2 transition-opacity ${dimClass}">
+            <span class="text-sm sm:text-base font-medium text-blue-50 min-w-0 flex-1 leading-tight">${label}</span>
+            <div class="flex items-end gap-2 sm:gap-3 shrink-0">
+              <div class="flex items-end gap-1">
+                <span class="text-xs sm:text-sm font-medium text-blue-300 pb-0.5">Hr:</span>
+                <input type="number" min="0" max="23" placeholder="00" inputmode="numeric"
+                  data-field="${hrField}" data-id="${task.id}" data-max="23" value="${escapeHtml(task[hrField])}"
+                  aria-label="Task ${idx + 1}${label} hour"
+                  ${disabledAttr}
+                  class="underline-input w-9 sm:w-12 text-sm sm:text-base py-0.5" />
+              </div>
+              <div class="flex items-end gap-1">
+                <span class="text-xs sm:text-sm font-medium text-blue-300 pb-0.5">Min:</span>
+                <input type="number" min="0" max="59" placeholder="00" inputmode="numeric"
+                  data-field="${minField}" data-id="${task.id}" data-max="59" value="${escapeHtml(task[minField])}"
+                  aria-label="Task ${idx + 1}${label} minute"
+                  ${disabledAttr}
+                  class="underline-input w-9 sm:w-12 text-sm sm:text-base py-0.5" />
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderTasks() {
+        el.tasksContainer.innerHTML = state.tasks
+          .map((task, idx) => {
+            const removeBtnHtml =
+              state.tasks.length > 1
+                ? `<button type="button" data-remove-task="${task.id}" class="text-xs font-medium text-rose-400 hover:text-rose-300 px-2 py-0.5 rounded hover:bg-rose-500/15 transition cursor-pointer">Remove</button>`
+                : '';
+
+            return `
+              <div class="task-card p-4 sm:p-5 space-y-4 overflow-hidden" data-task-id="${task.id}">
+                <div class="space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                      <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-md bg-blue-500/20 border border-blue-400/30 text-xs font-bold text-blue-200">
+                        Task #${idx + 1}
+                      </span>
+                      <span data-task-duration="${task.id}" class="text-xs font-semibold text-blue-300">—</span>
+                    </div>
+                    ${removeBtnHtml}
+                  </div>
+                  <input
+                    type="text"
+                    data-field="name"
+                    data-id="${task.id}"
+                    maxlength="100"
+                    value="${escapeHtml(task.name)}"
+                    placeholder="Task / work name (e.g. Site maintenance)"
+                    aria-label="Task ${idx + 1} name"
+                    class="w-full text-sm sm:text-base font-medium text-white placeholder-blue-300/45 bg-[#0b1530] border border-[#2d4882] rounded-xl px-3.5 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
+                  />
+                </div>
+
+                <div class="space-y-3.5 pt-1">
+                  ${renderTimeRow(task, idx, 'Start time', 'startHr', 'startMin', false)}
+                  ${renderTimeRow(task, idx, 'Arrive time', 'arriveHr', 'arriveMin', false)}${renderTimeRow(task, idx, 'Depart time', 'departHr', 'departMin', false)}
+                  <div class="space-y-2">
+                    ${renderTimeRow(task, idx, 'Arrive back time', 'arriveBackHr', 'arriveBackMin', task.excludeArriveBack)}
+                    <label class="inline-flex items-center gap-2 text-xs text-blue-300 hover:text-blue-100 cursor-pointer select-none pt-0.5">
+                      <input
+                        type="checkbox"
+                        data-field="excludeArriveBack"
+                        data-id="${task.id}"
+                        ${task.excludeArriveBack ? 'checked' : ''}
+                        class="w-4 h-4 rounded border-blue-400/50 bg-[#0b1530] text-blue-500 focus:ring-blue-400 cursor-pointer shrink-0"
+                      />
+                      <span>Exclude Arrive back time (calculate OT up to Depart time)</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+
+        updateSummary();
+      }
+
+      function renderHistory() {
+        const totalMinsAll = state.records.reduce((acc, r) => acc + (r.totalOtMins || 0), 0);
+        const totalWorksCount = state.records.reduce((acc, r) => acc + ((r.tasks && r.tasks.length) || 0), 0);
+        el.historyBadge.textContent =
+          formatShortDuration(totalMinsAll) + ' (' + totalWorksCount + (totalWorksCount === 1 ? ' work)' : ' works)');
+
+        if (state.records.length === 0) {
+          el.btnClearLog.classList.add('hidden');
+          el.historyList.innerHTML =
+            '<p class="text-sm text-blue-300/60 text-center py-4">No entries logged yet. Fill in your times and click "+ Log Day".</p>';
+          scheduleLivePreview();
+          return;
+        }
+
+        el.btnClearLog.classList.remove('hidden');
+        el.historyList.innerHTML = state.records
+          .map((rec) => {
+            const badgeCls =
+              rec.dayType === 'Weekend'
+                ? 'bg-amber-500/20 text-amber-200 border-amber-400/40'
+                : 'bg-blue-500/20 text-blue-200 border-blue-400/40';
+
+            const tasksHtml = (rec.tasks || [])
+              .map((t, i) => {
+                const backStr = t.excludeArriveBack ? 'Excluded' : (t.arriveBack || '—');
+                return `
+                  <div class="text-xs text-blue-200/85 mt-1.5 pl-2 border-l-2 border-blue-500/40">
+                    <span class="font-semibold text-white">${escapeHtml(t.name || ('Task #' + (i + 1)))}</span>
+                    <span class="text-blue-300 ml-1">(${formatShortDuration(t.otMins)})</span>
+                    <div class="text-[11px] text-blue-300/75">
+                      Start: ${escapeHtml(t.start \vert{}\vert{} '—')} · Arrive: ${escapeHtml(t.arrive || '—')} · Depart: ${escapeHtml(t.depart \vert{}\vert{} '—')} · Back: ${escapeHtml(backStr)}
+                    </div>
+                  </div>
+                `;
+              })
+              .join('');
+
+            return `
+              <div class="flex items-start justify-between gap-3 p-3.5 rounded-xl border border-[#243b6b] bg-[#0b1530]/80">
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-sm font-semibold text-white">${escapeHtml(rec.date)}</span>
+                    <span class="text-xs font-medium px-2 py-0.5 rounded-md border ${badgeCls}">${escapeHtml(rec.dayType)}</span>
+                    <span class="text-xs font-bold text-emerald-400">${formatShortDuration(rec.totalOtMins)}</span>
+                  </div>
+                  ${tasksHtml}
+                </div>
+                <button
+                  type="button"
+                  data-delete-id="${rec.id}"
+                  aria-label="Delete entry"
+                  class="text-xs text-blue-300/60 hover:text-rose-400 px-2 py-1 rounded-lg hover:bg-rose-500/10 transition cursor-pointer shrink-0"
+                >
+                  Delete
+                </button>
+              </div>
+            `;
+          })
+          .join('');
+
+        scheduleLivePreview();
+      }
+
+      function truncateText(ctx, text, maxWidth) {
+        const str = String(text || '');
+        if (ctx.measureText(str).width <= maxWidth) return str;
+        let trimmed = str;
+        while (trimmed.length > 0 && ctx.measureText(trimmed + '…').width > maxWidth) {
+          trimmed = trimmed.slice(0, -1);
+        }
+        return trimmed + '…';
+      }
+
+      function collectAllExportRows() {
+        const rows = [];
+        let sourceLabel = 'Saved OT Log';
+
+        if (state.records.length > 0) {
+          const orderedRecords = [...state.records].reverse();
+          orderedRecords.forEach((rec) => {
+            (rec.tasks || []).forEach((t, idx) => {
+              rows.push({
+                date: rec.date || '—',
+                dayType: rec.dayType || 'Weekday',
+                name: (t.name && t.name.trim()) ? t.name.trim() : ('Task #' + (idx + 1)),
+                start: t.start || '—',
+                arrive: t.arrive || '—',
+                depart: t.depart || '—',
+                arriveBack: t.excludeArriveBack ? 'Excluded' : (t.arriveBack || '—'),
+                otMins: typeof t.otMins === 'number' ? t.otMins : null
+              });
+            });
+          });
+        } else {
+          sourceLabel = 'Current Draft';
+          const dateStr = el.date.value || state.date;
+          state.tasks.forEach((task, idx) => {
+            const m = computeTaskMetrics(task);
+            rows.push({
+              date: dateStr,
+              dayType: state.dayType,
+              name: task.name.trim() || ('Task #' + (idx + 1)),
+              start: m.start ? m.start.formatted : '—',
+              arrive: m.arrive ? m.arrive.formatted : '—',
+              depart: m.depart ? m.depart.formatted : '—',
+              arriveBack: task.excludeArriveBack ? 'Excluded' : (m.arriveBack ? m.arriveBack.formatted : '—'),
+              otMins: m.otMins
+            });
+          });
+        }
+
+        rows.forEach((r, i) => {
+          r.num = String(i + 1);
+          r.otText = r.otMins !== null ? formatShortDuration(r.otMins) : '—';
+        });
+
+        return { rows, sourceLabel };
+      }
+
+      function buildPageCanvas(pageRows, pageIndex, totalPages, meta) {
+        const W = 1360;
+        const headerBlockH = 150;
+        const tableHeaderH = 56;
+        const rowH = 66;
+        const footerH = 110;
+        const H = headerBlockH + 25 + tableHeaderH + pageRows.length * rowH + footerH + 35;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = W;
+        canvas.height = H;
+        const ctx = canvas.getContext('2d');
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.fillStyle = '#0f1d3d';
+        ctx.fillRect(0, 0, W, 130);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 38px Inter, Arial, sans-serif';
+        ctx.fillText('OT WORK RECORD', 48, 66);
+
+        ctx.fillStyle = '#93c5fd';
+        ctx.font = '500 20px Inter, Arial, sans-serif';
+        ctx.fillText(meta.sourceLabel + '  ·  ' + meta.totalWorks + (meta.totalWorks === 1 ? ' work total' : ' works total'), 48, 102);
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 26px Inter, Arial, sans-serif';
+        ctx.fillText('Page ' + (pageIndex + 1) + ' of ' + totalPages, W - 48, 64);
+
+        ctx.fillStyle = '#bfdbfe';
+        ctx.font = '500 20px Inter, Arial, sans-serif';
+        ctx.fillText(meta.dateRange, W - 48, 100);
+        ctx.textAlign = 'left';
+
+        const tableX = 48;
+        const tableY = 165;
+        const tableW = W - 96;
+
+        const cols = [
+          { label: '#', width: 52, align: 'center' },
+          { label: 'Date', width: 136, align: 'center' },
+          { label: 'Type', width: 112, align: 'center' },
+          { label: 'Task / Work Name', width: 294, align: 'left' },
+          { label: 'Start', width: 112, align: 'center' },
+          { label: 'Arrive', width: 112, align: 'center' },
+          { label: 'Depart', width: 112, align: 'center' },
+          { label: 'Arrive Back', width: 146, align: 'center' },
+          { label: 'OT Duration', width: 188, align: 'right' }
+        ];
+
+        ctx.fillStyle = '#172e63';
+        ctx.fillRect(tableX, tableY, tableW, tableHeaderH);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 18px Inter, Arial, sans-serif';
+        let cx = tableX;
+        cols.forEach((col) => {
+          if (col.align === 'center') {
+            ctx.textAlign = 'center';
+            ctx.fillText(col.label, cx + col.width / 2, tableY + 35);
+          } else if (col.align === 'right') {
+            ctx.textAlign = 'right';
+            ctx.fillText(col.label, cx + col.width - 14, tableY + 35);
+          } else {
+            ctx.textAlign = 'left';
+            ctx.fillText(col.label, cx + 14, tableY + 35);
+          }
+          cx += col.width;
+        });
+        ctx.textAlign = 'left';
+
+        pageRows.forEach((row, i) => {
+          const ry = tableY + tableHeaderH + i * rowH;
+          ctx.fillStyle = i % 2 === 0 ? '#f8fafc' : '#ffffff';
+          ctx.fillRect(tableX, ry, tableW, rowH);
+
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(tableX, ry + rowH);
+          ctx.lineTo(tableX + tableW, ry + rowH);
+          ctx.stroke();
+
+          const vals = [
+            row.num,
+            row.date,
+            row.dayType,
+            row.name,
+            row.start,
+            row.arrive,
+            row.depart,
+            row.arriveBack,
+            row.otText
+          ];
+
+          let x = tableX;
+          cols.forEach((col, cIdx) => {
+            const val = vals[cIdx];
+            if (cIdx === 7 && val === 'Excluded') {
+              ctx.fillStyle = '#64748b';
+              ctx.font = 'italic 17px Inter, Arial, sans-serif';
+            } else if (cIdx === 8) {
+              ctx.fillStyle = '#0f1d3d';
+              ctx.font = 'bold 18px Inter, Arial, sans-serif';
+            } else if (cIdx === 3) {
+              ctx.fillStyle = '#0f172a';
+              ctx.font = '600 18px Inter, Arial, sans-serif';
+            } else if (cIdx === 2) {
+              ctx.fillStyle = val === 'Weekend' ? '#b45309' : '#1e40af';
+              ctx.font = '600 17px Inter, Arial, sans-serif';
+            } else {
+              ctx.fillStyle = '#1e293b';
+              ctx.font = '500 18px Inter, Arial, sans-serif';
+            }
+
+            if (col.align === 'center') {
+              ctx.textAlign = 'center';
+              ctx.fillText(val, x + col.width / 2, ry + 40);
+            } else if (col.align === 'right') {
+              ctx.textAlign = 'right';
+              ctx.fillText(val, x + col.width - 14, ry + 40);
+            } else {
+              ctx.textAlign = 'left';
+              ctx.fillText(truncateText(ctx, val, col.width - 24), x + 14, ry + 40);
+            }
+            x += col.width;
+          });
+          ctx.textAlign = 'left';
+        });
+
+        const totalTableH = tableHeaderH + pageRows.length * rowH;
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(tableX, tableY, tableW, totalTableH);
+
+        let vx = tableX;
+        cols.slice(0, -1).forEach((col) => {
+          vx += col.width;
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(vx, tableY + tableHeaderH);
+          ctx.lineTo(vx, tableY + totalTableH);
+          ctx.stroke();
+        });
+
+        const sumY = tableY + totalTableH + 22;
+        const pageOtMins = pageRows.reduce((acc, r) => acc + (r.otMins || 0), 0);
+        const pageHasOt = pageRows.some((r) => r.otMins !== null);
+        const isLastPage = pageIndex === totalPages - 1;
+
+        ctx.fillStyle = '#eff6ff';
+        ctx.fillRect(tableX, sumY, tableW, 68);
+        ctx.strokeStyle = '#93c5fd';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(tableX, sumY, tableW, 68);
+
+        ctx.fillStyle = '#1e3a8a';
+        ctx.font = 'bold 20px Inter, Arial, sans-serif';
+        if (totalPages === 1) {
+          ctx.fillText(
+            'TOTAL OT HOURS (' + meta.totalWorks + (meta.totalWorks === 1 ? ' work)' : ' works)'),
+            tableX + 20,
+            sumY + 42
+          );
+          ctx.textAlign = 'right';
+          ctx.fillStyle = '#0f1d3d';
+          ctx.font = 'bold 24px Inter, Arial, sans-serif';
+          ctx.fillText(meta.hasAnyOt ? formatDuration(meta.grandTotalMins) : '—', tableX + tableW - 20, sumY + 43);
+        } else if (isLastPage) {
+          ctx.fillText(
+            'PAGE ' + (pageIndex + 1) + ' SUBTOTAL: ' + (pageHasOt ? formatShortDuration(pageOtMins) : '—'),
+            tableX + 20,
+            sumY + 42
+          );
+          ctx.textAlign = 'right';
+          ctx.fillStyle = '#0f1d3d';
+          ctx.font = 'bold 23px Inter, Arial, sans-serif';
+          ctx.fillText(
+            'GRAND TOTAL (' + meta.totalWorks + ' works): ' + (meta.hasAnyOt ? formatDuration(meta.grandTotalMins) : '—'),
+            tableX + tableW - 20,
+            sumY + 43
+          );
+        } else {
+          ctx.fillText(
+            'PAGE ' + (pageIndex + 1) + ' SUBTOTAL (' + pageRows.length + ' works)',
+            tableX + 20,
+            sumY + 42
+          );
+          ctx.textAlign = 'right';
+          ctx.fillStyle = '#0f1d3d';
+          ctx.font = 'bold 22px Inter, Arial, sans-serif';
+          ctx.fillText(pageHasOt ? formatDuration(pageOtMins) : '—', tableX + tableW - 20, sumY + 43);
+        }
+        ctx.textAlign = 'left';
+
+        return canvas;
+      }
+
+      function buildAllPageCanvases() {
+        const { rows, sourceLabel } = collectAllExportRows();
+        const grandTotalMins = rows.reduce((sum, r) => sum + (r.otMins || 0), 0);
+        const hasAnyOt = rows.some((r) => r.otMins !== null);
+
+        const dates = rows.map((r) => r.date).filter((d) => d && d !== '—');
+        let dateRange = el.date.value || state.date;
+        if (dates.length > 0) {
+          const uniqueDates = Array.from(new Set(dates)).sort();
+          dateRange =
+            uniqueDates.length === 1
+              ? 'Date: ' + uniqueDates[0]
+              : uniqueDates[0] + ' to ' + uniqueDates[uniqueDates.length - 1];
+        }
+
+        const chunks = [];
+        for (let i = 0; i < rows.length; i += MAX_WORKS_PER_PAGE) {
+          chunks.push(rows.slice(i, i + MAX_WORKS_PER_PAGE));
+        }
+        if (chunks.length === 0) chunks.push([]);
+
+        const meta = {
+          sourceLabel,
+          totalWorks: rows.length,
+          grandTotalMins,
+          hasAnyOt,
+          dateRange
+        };
+
+        const canvases = chunks.map((chunk, idx) => buildPageCanvas(chunk, idx, chunks.length, meta));
+        return { canvases, totalWorks: rows.length, totalPages: chunks.length, sourceLabel };
+      }
+
+      // Live Export Preview rendered right below Saved OT History
+      let previewTimer = null;
+      function scheduleLivePreview() {
+        clearTimeout(previewTimer);
+        previewTimer = setTimeout(renderLiveExportPreview, 80);
+      }
+
+      function renderLiveExportPreview() {
+        const { canvases, totalWorks, totalPages, sourceLabel } = buildAllPageCanvases();
+        el.livePreviewSubtitle.textContent =
+          sourceLabel + ' · Exact PDF / PNG format (max 7 works per page)';
+        el.livePreviewPagesBadge.textContent =
+          totalPages + (totalPages === 1 ? ' page' : ' pages') + ' · ' + totalWorks + (totalWorks === 1 ? ' work' : ' works');
+
+        el.livePreviewContainer.innerHTML = canvases
+          .map((canvas, idx) => {
+            const dataUrl = canvas.toDataURL('image/png');
+            const labelHtml =
+              totalPages > 1
+                ? `<div class="text-xs font-semibold text-blue-300 mb-1.5">Page ${idx + 1} of${totalPages}</div>`
+                : '';
+            return `
+              <div>
+                ${labelHtml}
+                <div class="rounded-xl overflow-hidden border border-[#2d4882] bg-white shadow-md">
+                  <img src="${dataUrl}" alt="Export preview page ${idx + 1}" class="w-full h-auto block" />
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      function clearExportUrls() {
+        if (state.exportAsset.pdfUrl) {
+          URL.revokeObjectURL(state.exportAsset.pdfUrl);
+          state.exportAsset.pdfUrl = null;
+        }
+        state.exportAsset.pngPages.forEach((p) => {
+          if (p.url) URL.revokeObjectURL(p.url);
+        });
+        state.exportAsset.pngPages = [];
+      }
+
+      function canvasToBlobAsync(canvas) {
+        return new Promise((resolve) => {
+          canvas.toBlob((blob) => resolve(blob), 'image/png');
+        });
+      }
+
+      function renderExportPagesPreview(mode, pngPages) {
+        el.exportPagesContainer.innerHTML = pngPages
+          .map((p) => {
+            const perPageDownloadBtn =
+              mode === 'png' && pngPages.length > 1
+                ? `<a href="${p.url}" download="${escapeHtml(p.filename)}" class="text-xs font-semibold text-blue-300 hover:text-white bg-[#152752] hover:bg-[#1e3770] border border-blue-400/40 px-2.5 py-1 rounded-lg transition">Download Page ${p.pageNum}</a>`
+                : '';
+            return `
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-semibold text-blue-200">Page ${p.pageNum} of ${pngPages.length}</span>${perPageDownloadBtn}
+                </div>
+                <div class="rounded-xl overflow-hidden border border-[#2d4882] bg-white">
+                  <img src="${p.dataUrl}" alt="OT Record Page ${p.pageNum}" class="w-full h-auto block" />
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      function closeExportModal() {
+        el.exportModal.classList.add('hidden');
+        el.exportModal.classList.remove('flex');
+      }
+
+      async function triggerNativeShareFiles(files, title) {
+        if (!files || files.length === 0 || !navigator.share || typeof File === 'undefined') {
+          return false;
+        }
+        try {
+          if (navigator.canShare && !navigator.canShare({ files })) {
+            return false;
+          }
+          await navigator.share({ files, title });
+          return true;
+        } catch (err) {
+          return false;
+        }
+      }
+
+      async function handleSavePng() {
+        clearExportUrls();
+        const { canvases, totalWorks, totalPages } = buildAllPageCanvases();
+        const dateStr = el.date.value || state.date;
+
+        const pngPages = [];
+        for (let i = 0; i < canvases.length; i++) {
+          const dataUrl = canvases[i].toDataURL('image/png');
+          const blob = await canvasToBlobAsync(canvases[i]);
+          const url = blob ? URL.createObjectURL(blob) : dataUrl;
+          const filename =
+            totalPages === 1
+              ? 'OT-work-record-' + dateStr + '.png'
+              : 'OT-work-record-' + dateStr + '-page-' + (i + 1) + '.png';
+          pngPages.push({ blob, url, dataUrl, filename, pageNum: i + 1 });
+        }
+
+        state.exportAsset = {
+          mode: 'png',
+          pdfBlob: null,
+          pdfUrl: null,
+          pdfFilename: '',
+          pngPages
+        };
+
+        el.exportTitle.textContent = 'Save PNG Record';
+        el.exportSubtitle.textContent =
+          totalWorks + (totalWorks === 1 ? ' work' : ' works') + ' across ' + totalPages + (totalPages === 1 ? ' page' : ' pages') + ' (max 7 per page)';
+        el.exportTip.innerHTML =
+          '<strong>Save directly to Photos:</strong> Tap <strong>Save to Photos / Share</strong> (then choose <em>Save ' +
+          (totalPages > 1 ? totalPages + ' Images' : 'Image') +
+          '</em>), or <strong>press and hold</strong> each image below to save.';
+        el.btnExportShare.textContent = totalPages > 1 ? 'Save All ' + totalPages + ' Pages to Photos / Share' : 'Save to Photos / Share';
+
+        if (totalPages === 1) {
+          el.btnExportDownload.href = pngPages[0].url;
+          el.btnExportDownload.setAttribute('download', pngPages[0].filename);
+          el.btnExportDownload.textContent = 'Download PNG';
+        } else {
+          el.btnExportDownload.href = '#download-all-png';
+          el.btnExportDownload.removeAttribute('download');
+          el.btnExportDownload.textContent = 'Download All ' + totalPages + ' PNGs';
+        }
+        el.btnExportPrint.classList.add('hidden');
+
+        renderExportPagesPreview('png', pngPages);
+        el.exportModal.classList.remove('hidden');
+        el.exportModal.classList.add('flex');
+
+        const files = pngPages
+          .filter((p) => p.blob)
+          .map((p) => new File([p.blob], p.filename, { type: 'image/png' }));
+        const shared = await triggerNativeShareFiles(files, 'OT Work Record (' + dateStr + ')');
+        if (shared) {
+          showToast('Saved / shared PNG ' + (totalPages > 1 ? 'pages' : 'image'));
+        }
+      }
+
+      async function handleSavePdf() {
+        clearExportUrls();
+        const { canvases, totalWorks, totalPages } = buildAllPageCanvases();
+        const dateStr = el.date.value || state.date;
+        const pdfFilename = 'OT-work-record-' + dateStr + '.pdf';
+
+        const pngPages = canvases.map((c, i) => ({
+          blob: null,
+          url: null,
+          dataUrl: c.toDataURL('image/png'),
+          filename: 'page-' + (i + 1) + '.png',
+          pageNum: i + 1
+        }));
+
+        let pdfBlob = null;
+        let pdfUrl = null;
+
+        if (window.jspdf && window.jspdf.jsPDF) {
+          const { jsPDF } = window.jspdf;
+          const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+          const pageW = pdf.internal.pageSize.getWidth();
+          const pageH = pdf.internal.pageSize.getHeight();
+          const margin = 12;
+
+          canvases.forEach((canvas, idx) => {
+            if (idx > 0) pdf.addPage();
+            let imgW = pageW - margin * 2;
+            let imgH = (canvas.height / canvas.width) * imgW;
+            if (imgH > pageH - margin * 2) {
+              imgH = pageH - margin * 2;
+              imgW = (canvas.width / canvas.height) * imgH;
+            }
+            pdf.addImage(pngPages[idx].dataUrl, 'PNG', (pageW - imgW) / 2, margin, imgW, imgH);
+          });
+
+          pdfBlob = pdf.output('blob');
+          pdfUrl = URL.createObjectURL(pdfBlob);
+        }
+
+        state.exportAsset = {
+          mode: 'pdf',
+          pdfBlob,
+          pdfUrl,
+          pdfFilename,
+          pngPages
+        };
+
+        el.exportTitle.textContent = 'Save PDF Record';
+        el.exportSubtitle.textContent =
+          totalWorks + (totalWorks === 1 ? ' work' : ' works') + ' across ' + totalPages + (totalPages === 1 ? ' page' : ' pages') + ' (max 7 per page)';
+        el.exportTip.innerHTML =
+          'Tap <strong>Download PDF</strong> below to save the ' +
+          (totalPages > 1 ? totalPages + '-page ' : '') +
+          'PDF, or tap <strong>Share / Save PDF</strong> on mobile to save to Files.';
+        el.btnExportShare.textContent = 'Share / Save PDF';
+
+        if (pdfUrl) {
+          el.btnExportDownload.href = pdfUrl;
+          el.btnExportDownload.setAttribute('download', pdfFilename);
+          el.btnExportDownload.textContent = 'Download PDF';
+        } else {
+          el.btnExportDownload.href = '#print-pdf';
+          el.btnExportDownload.removeAttribute('download');
+          el.btnExportDownload.textContent = 'Print / Save PDF';
+        }
+        el.btnExportPrint.classList.remove('hidden');
+
+        renderExportPagesPreview('pdf', pngPages);
+        el.exportModal.classList.remove('hidden');
+        el.exportModal.classList.add('flex');
+        showToast('PDF ready (' + totalPages + (totalPages === 1 ? ' page)' : ' pages)'));
+      }
+
+      function handleAddLog() {
+        const serializedTasks = [];
+        let totalOtMins = 0;
+        let hasValidTask = false;
+
+        state.tasks.forEach((task, idx) => {
+          const m = computeTaskMetrics(task);
+          if (m.otMins !== null) {
+            hasValidTask = true;
+            totalOtMins += m.otMins;
+          }
+          serializedTasks.push({
+            name: task.name.trim() || ('Task #' + (idx + 1)),
+            start: m.start ? m.start.formatted : '',
+            arrive: m.arrive ? m.arrive.formatted : '',
+            depart: m.depart ? m.depart.formatted : '',
+            arriveBack: m.arriveBack ? m.arriveBack.formatted : '',
+            excludeArriveBack: task.excludeArriveBack,
+            otMins: m.otMins
+          });
+        });
+
+        if (!hasValidTask) {
+          showToast('Enter Start time and Depart/Arrive back time for at least one task');
+          return;
+        }
+
+        const entry = {
+          id: Date.now(),
+          date: el.date.value || state.date,
+          dayType: state.dayType,
+          totalOtMins: totalOtMins,
+          tasks: serializedTasks
+        };
+
+        state.records.unshift(entry);
+        saveRecords();
+        renderHistory();
+        showToast('Day logged to Saved OT History');
+      }
+
+      function getStandaloneHtml() {
+        const clone = document.documentElement.cloneNode(true);
+        const hsModal = clone.querySelector('#homescreen-modal');
+        if (hsModal) {
+          hsModal.classList.add('hidden');
+          hsModal.classList.remove('flex');
+        }
+        const exModal = clone.querySelector('#export-modal');
+        if (exModal) {
+          exModal.classList.add('hidden');
+          exModal.classList.remove('flex');
+        }
+        const previewEl = clone.querySelector('#live-export-preview');
+        if (previewEl) {
+          previewEl.innerHTML = '';
+        }
+        const toastEl = clone.querySelector('#toast');
+        if (toastEl) {
+          toastEl.classList.add('opacity-0');
+          toastEl.classList.remove('opacity-100');
+          toastEl.textContent = '';
+        }
+        return '<!DOCTYPE html>\n' + clone.outerHTML;
+      }
+
+      function copyTextFallback(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        let ok = false;
+        try {
+          ok = document.execCommand('copy');
+        } catch (e) {
+          ok = false;
+        }
+        document.body.removeChild(ta);
+        return ok;
+      }
+
+      function handleCopyAppLink() {
+        const currentHref = window.location.href;
+        const linkToCopy =
+          currentHref && currentHref.startsWith('http')
+            ? currentHref
+            : 'data:text/html;charset=utf-8,' + encodeURIComponent(getStandaloneHtml());
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(linkToCopy).then(
+            () => showToast('Link copied'),
+            () => {
+              const ok = copyTextFallback(linkToCopy);
+              showToast(ok ? 'Link copied' : 'Use Download HTML to save the app');
+            }
+          );
+        } else {
+          const ok = copyTextFallback(linkToCopy);
+          showToast(ok ? 'Link copied' : 'Use Download HTML to save the app');
+        }
+      }
+
+      function handleDownloadHtml() {
+        const html = getStandaloneHtml();
+        const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'ot-work-record.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Downloaded ot-work-record.html');
+      }
+
+      // Delegated events inside tasksContainer
+      el.tasksContainer.addEventListener('input', (e) => {
+        const target = e.target;
+        const field = target.getAttribute('data-field');
+        const id = Number(target.getAttribute('data-id'));
+        if (!field || !id) return;
+
+        const task = state.tasks.find((t) => t.id === id);
+        if (!task) return;
+
+        if (field === 'name') {
+          task.name = target.value;
+          scheduleLivePreview();
+          return;
+        }
+
+        if (target.type === 'number') {
+          const maxVal = Number(target.getAttribute('data-max'));
+          let val = target.value.replace(/\D/g, '');
+          if (val.length > 2) val = val.slice(0, 2);
+          if (val !== '' && parseInt(val, 10) > maxVal) {
+            val = String(maxVal);
+          }
+          target.value = val;
+          task[field] = val;
+          updateSummary();
+
+          if (val.length === 2) {
+            const card = target.closest('[data-task-id]');
+            if (card) {
+              const inputs = Array.from(card.querySelectorAll('input[type="number"]:not(:disabled)'));
+              const curIdx = inputs.indexOf(target);
+              if (curIdx >= 0 && curIdx + 1 < inputs.length) {
+                inputs[curIdx + 1].focus();
+                inputs[curIdx + 1].select();
+              }
+            }
+          }
+        }
+      });
+
+      el.tasksContainer.addEventListener(
+        'blur',
+        (e) => {
+          const target = e.target;
+          if (target.type !== 'number') return;
+          const field = target.getAttribute('data-field');
+          const id = Number(target.getAttribute('data-id'));
+          const maxVal = Number(target.getAttribute('data-max'));
+          const task = state.tasks.find((t) => t.id === id);
+          if (!task || !field) return;
+
+          if (target.value.trim() !== '') {
+            let num = parseInt(target.value, 10);
+            if (Number.isNaN(num) || num < 0) num = 0;
+            if (num > maxVal) num = maxVal;
+            target.value = pad2(num);
+            task[field] = target.value;
+            updateSummary();
+          }
+        },
+        true
+      );
+
+      el.tasksContainer.addEventListener('change', (e) => {
+        const target = e.target;
+        if (target.getAttribute('data-field') !== 'excludeArriveBack') return;
+        const id = Number(target.getAttribute('data-id'));
+        const task = state.tasks.find((t) => t.id === id);
+        if (!task) return;
+        task.excludeArriveBack = target.checked;
+        renderTasks();
+      });
+
+      el.tasksContainer.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-remove-task]');
+        if (!btn) return;
+        const id = Number(btn.getAttribute('data-remove-task'));
+        if (state.tasks.length <= 1) return;
+        state.tasks = state.tasks.filter((t) => t.id !== id);
+        renderTasks();
+        showToast('Task removed');
+      });
+
+      // Top-level controls
+      el.date.value = state.date;
+      el.date.addEventListener('change', () => {
+        state.date = el.date.value;
+        scheduleLivePreview();
+      });
+
+      el.btnWeekday.addEventListener('click', () => setDayType('Weekday'));
+      el.btnWeekend.addEventListener('click', () => setDayType('Weekend'));
+
+      el.btnAddTask.addEventListener('click', () => {
+        state.tasks.push(createEmptyTask(state.nextTaskId++));
+        renderTasks();
+        showToast('Added Task #' + state.tasks.length);
+      });
+
+      el.btnSavePng.addEventListener('click', handleSavePng);
+      el.btnSavePdf.addEventListener('click', handleSavePdf);
+      el.btnAddLog.addEventListener('click', handleAddLog);
+
+      el.btnClearLog.addEventListener('click', () => {
+        state.records = [];
+        saveRecords();
+        renderHistory();
+        showToast('Cleared OT history');
+      });
+
+      el.historyList.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-delete-id]');
+        if (!btn) return;
+        const id = Number(btn.getAttribute('data-delete-id'));
+        state.records = state.records.filter((r) => r.id !== id);
+        saveRecords();
+        renderHistory();
+        showToast('Entry deleted');
+      });
+
+      // Export Modal controls
+      el.btnCloseExport.addEventListener('click', closeExportModal);
+      el.exportModal.addEventListener('click', (e) => {
+        if (e.target === el.exportModal) closeExportModal();
+      });
+
+      el.btnExportDownload.addEventListener('click', (e) => {
+        const href = el.btnExportDownload.getAttribute('href');
+        if (href === '#download-all-png') {
+          e.preventDefault();
+          state.exportAsset.pngPages.forEach((p, idx) => {
+            setTimeout(() => {
+              const a = document.createElement('a');
+              a.href = p.url;
+              a.download = p.filename;
+              document.body.appendChild(a);
+              a.click();
+              document.body.removeChild(a);
+            }, idx * 220);
+          });
+          showToast('Downloading ' + state.exportAsset.pngPages.length + ' PNG pages');
+        } else if (href === '#print-pdf') {
+          e.preventDefault();
+          closeExportModal();
+          setTimeout(() => window.print(), 150);
+        }
+      });
+
+      el.btnExportShare.addEventListener('click', async () => {
+        if (state.exportAsset.mode === 'png') {
+          const files = state.exportAsset.pngPages
+            .filter((p) => p.blob)
+            .map((p) => new File([p.blob], p.filename, { type: 'image/png' }));
+          const shared = await triggerNativeShareFiles(files, 'OT Work Record');
+          if (!shared) {
+            showToast('Press and hold each image to Save to Photos, or tap Download');
+          }
+        } else {
+          const files = state.exportAsset.pdfBlob
+            ? [new File([state.exportAsset.pdfBlob], state.exportAsset.pdfFilename, { type: 'application/pdf' })]
+            : [];
+          const shared = await triggerNativeShareFiles(files, state.exportAsset.pdfFilename);
+          if (!shared) {
+            showToast('Tap Download PDF to save the file');
+          }
+        }
+      });
+
+      el.btnExportPrint.addEventListener('click', () => {
+        closeExportModal();
+        setTimeout(() => window.print(), 150);
+      });
+
+      // Home Screen Modal
+      function openModal() {
+        el.modal.classList.remove('hidden');
+        el.modal.classList.add('flex');
+      }
+      function closeModal() {
+        el.modal.classList.add('hidden');
+        el.modal.classList.remove('flex');
+      }
+
+      el.btnHomescreen.addEventListener('click', openModal);
+      el.btnCloseModal.addEventListener('click', closeModal);
+      el.modal.addEventListener('click', (e) => {
+        if (e.target === el.modal) closeModal();
+      });
+      el.btnCopyAppLink.addEventListener('click', handleCopyAppLink);
+      el.btnDownloadHtml.addEventListener('click', handleDownloadHtml);
+
+      // Init — always ensure modals start closed
+      closeModal();
+      closeExportModal();
+      loadRecords();
+      renderTasks();
+      renderHistory();
+      renderLiveExportPreview();
+    })();
+  </script>
+</body>
+</html>
