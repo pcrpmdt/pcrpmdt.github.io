@@ -29,6 +29,7 @@
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       background: radial-gradient(circle at top, #10234d 0%, #071026 65%);
       color: #e2e8f0;
+      overflow-x: hidden;
     }
 
     input[type="number"]::-webkit-inner-spin-button,
@@ -63,7 +64,7 @@
       background-color: rgba(96, 165, 250, 0.08);
     }
     .underline-input:disabled {
-      opacity: 0.35;
+      opacity: 0.3;
       border-bottom-style: dashed;
       cursor: not-allowed;
     }
@@ -87,10 +88,53 @@
       color: #dbeafe;
     }
 
+    .cat-btn {
+      border: 1.5px solid #2d4882;
+      border-radius: 9px;
+      background-color: rgba(11, 21, 48, 0.7);
+      color: #93b4e8;
+      transition: all 0.14s ease;
+    }
+    .cat-btn.active {
+      border-color: #60a5fa;
+      background-color: #1d4ed8;
+      color: #ffffff;
+      box-shadow: 0 2px 10px rgba(59, 130, 246, 0.35);
+    }
+    .cat-btn:not(.active):hover {
+      background-color: rgba(59, 130, 246, 0.14);
+      color: #e0f2fe;
+    }
+
     .task-card {
       background-color: rgba(21, 39, 82, 0.7);
       border: 1px solid #243b6b;
       border-radius: 16px;
+    }
+
+    /* Right-to-left swipe preview drawer */
+    #preview-drawer {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+    #preview-drawer.dragging {
+      transition: none;
+    }
+
+    /* White-blue floating right-edge swipe arrow handle */
+    #swipe-handle {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      background: linear-gradient(135deg, #ffffff 0%, #dbeafe 55%, #60a5fa 100%);
+      box-shadow: -4px 4px 20px rgba(37, 99, 235, 0.45), 0 0 0 2px rgba(255, 255, 255, 0.35);
+    }
+    @keyframes nudgeLeft {
+      0%, 100% { transform: translateX(0); }
+      50% { transform: translateX(-4px); }
+    }
+    .arrow-nudge {
+      animation: nudgeLeft 1.8s ease-in-out infinite;
     }
 
     @media print {
@@ -105,14 +149,14 @@
   </style>
 </head>
 <body class="min-h-screen py-6 sm:py-8 px-3 sm:px-6">
-  <div class="max-w-xl mx-auto space-y-6">
+  <div class="max-w-xl mx-auto space-y-6 pr-2 sm:pr-0">
     <!-- Main OT Work Record Card -->
     <main id="record-card" class="bg-[#0f1d3d] rounded-2xl shadow-2xl border border-[#243b6b] p-4 sm:p-7">
       <!-- Top Header -->
       <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
-          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">OT work record</h1>
-          <p class="text-xs text-blue-300/75 mt-0.5">Private daily overtime tracker</p>
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">OT Work Record</h1>
+          <p class="text-xs text-blue-300/75 mt-0.5">Overtime Record for Individuals</p>
         </div>
         <div class="flex items-center gap-2">
           <label for="ot-date" class="sr-only">Work Date</label>
@@ -214,7 +258,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
         <div>
           <h2 class="text-base font-bold text-white">Saved OT History</h2>
-          <p class="text-xs text-blue-300/75">Exporting PDF/PNG saves this entire log (max 7 works per page)</p>
+          <p class="text-xs text-blue-300/75">Exporting PDF/PNG saves this entire log (max 10 works per page)</p>
         </div>
         <div class="flex items-center gap-2">
           <span id="history-total-badge" class="text-xs font-semibold bg-[#152752] text-blue-200 border border-[#2d4882] px-2.5 py-1 rounded-full">
@@ -234,21 +278,77 @@
         <p class="text-sm text-blue-300/60 text-center py-4">No entries logged yet. Fill in your times and click "+ Log Day".</p>
       </div>
     </section>
+  </div>
 
-    <!-- Live Export File Preview (Exact PDF / PNG Table Format) -->
-    <section class="no-print bg-[#0f1d3d] rounded-2xl shadow-xl border border-[#243b6b] p-5 sm:p-6">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-        <div>
-          <h2 class="text-base font-bold text-white">Export File Preview</h2>
-          <p id="live-preview-subtitle" class="text-xs text-blue-300/75">Exact PDF / PNG table format (max 7 works per page)</p>
-        </div>
+  <!-- White-Blue Right-Edge Swipe Arrow Handle (Hold & Swipe Left or Tap to Open Preview) -->
+  <button
+    type="button"
+    id="swipe-handle"
+    aria-label="Hold and swipe left to open export preview"
+    title="Hold & swipe left (or tap) for Export Preview"
+    class="no-print fixed right-0 top-1/2 -translate-y-1/2 z-40 flex flex-col items-center justify-center gap-1 py-4 pl-2.5 pr-1.5 rounded-l-2xl cursor-grab active:cursor-grabbing"
+  >
+    <svg class="w-5 h-5 text-[#0f1d3d] arrow-nudge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="15 18 9 12 15 6"></polyline>
+      <polyline points="20 18 14 12 20 6" opacity="0.5"></polyline>
+    </svg>
+    <span class="text-[10px] font-bold tracking-wider uppercase text-[#0f1d3d] [writing-mode:vertical-rl] rotate-180">Preview</span>
+  </button>
+
+  <!-- Backdrop for Swipe Preview Drawer -->
+  <div
+    id="preview-backdrop"
+    class="no-print fixed inset-0 bg-black/65 backdrop-blur-xs opacity-0 pointer-events-none transition-opacity duration-200 z-40"
+  ></div>
+
+  <!-- Right-to-Left Slide-Over Export Preview Drawer -->
+  <aside
+    id="preview-drawer"
+    aria-label="Export File Preview"
+    class="no-print fixed top-0 right-0 bottom-0 w-[92vw] max-w-2xl bg-[#0b1530] border-l border-[#2d4882] shadow-2xl z-50 flex flex-col translate-x-full"
+  >
+    <div class="flex items-center justify-between gap-3 px-5 py-4 bg-[#0f1d3d] border-b border-[#243b6b]">
+      <div>
+        <h2 class="text-base sm:text-lg font-bold text-white">Export File Preview</h2>
+        <p id="live-preview-subtitle" class="text-xs text-blue-300/80 mt-0.5">Exact PDF / PNG format (max 10 works per page)</p>
+      </div>
+      <div class="flex items-center gap-2">
         <span id="live-preview-pages-badge" class="text-xs font-semibold bg-[#152752] text-blue-200 border border-[#2d4882] px-2.5 py-1 rounded-full">
           1 page
         </span>
+        <button
+          type="button"
+          id="btn-close-preview-drawer"
+          aria-label="Close export preview"
+          class="text-blue-200 hover:text-white bg-[#152752] hover:bg-[#1e3770] border border-[#2d4882] rounded-lg px-2.5 py-1 text-sm font-semibold cursor-pointer"
+        >
+          Close →
+        </button>
       </div>
+    </div>
+
+    <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+      <p class="text-xs text-blue-300/80 text-center">Swipe right or tap Close to return to your OT form</p>
       <div id="live-export-preview" class="space-y-4"></div>
-    </section>
-  </div>
+    </div>
+
+    <div class="px-5 py-3.5 bg-[#0f1d3d] border-t border-[#243b6b] flex items-center gap-3">
+      <button
+        type="button"
+        id="btn-drawer-save-pdf"
+        class="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-semibold py-2.5 px-4 rounded-xl text-sm transition cursor-pointer"
+      >
+        Save pdf
+      </button>
+      <button
+        type="button"
+        id="btn-drawer-save-png"
+        class="flex-1 bg-[#152752] hover:bg-[#1e3770] text-blue-100 border border-blue-400/60 font-semibold py-2.5 px-4 rounded-xl text-sm transition cursor-pointer"
+      >
+        Save png.
+      </button>
+    </div>
+  </aside>
 
   <!-- Export Preview & Download Modal (PNG & PDF, multi-page aware) -->
   <div
@@ -332,20 +432,13 @@
         <li>Open this app link in your browser.</li>
         <li>Tap the <strong>Share</strong> button and choose <strong>Add to Home Screen</strong>.</li>
       </ol>
-      <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+      <div class="pt-1">
         <button
           type="button"
           id="btn-copy-app-link"
-          class="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-semibold py-2.5 px-4 rounded-xl text-sm transition cursor-pointer"
+          class="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold py-2.5 px-4 rounded-xl text-sm transition cursor-pointer"
         >
           Copy Link
-        </button>
-        <button
-          type="button"
-          id="btn-download-html"
-          class="flex-1 bg-[#152752] hover:bg-[#1e3770] text-blue-100 border border-blue-400/50 font-semibold py-2.5 px-4 rounded-xl text-sm transition cursor-pointer"
-        >
-          Download HTML
         </button>
       </div>
     </div>
@@ -361,23 +454,50 @@
 
   <script>
     (function () {
-      const STORAGE_KEY = 'private_ot_work_records_v2';
-      const MAX_WORKS_PER_PAGE = 7;
+      const STORAGE_KEY = 'private_ot_work_records_v3';
+      const MAX_WORKS_PER_PAGE = 10;
+      const TASK_CATEGORIES = ['FU', 'Clinic', 'Implant', 'PD', 'Visit', 'CL', 'Others'];
 
       function createEmptyTask(id) {
         return {
           id: id,
+          category: '',
+          otherCategory: '',
           name: '',
+          description: '',
           startHr: '',
           startMin: '',
+          excludeStart: false,
           arriveHr: '',
           arriveMin: '',
+          excludeArrive: false,
           departHr: '',
           departMin: '',
+          excludeDepart: false,
           arriveBackHr: '',
           arriveBackMin: '',
-          excludeArriveBack: false
+          excludeArriveBack: false,
+          hasDeductedTime: false,
+          deductHr: '',
+          deductMin: ''
         };
+      }
+
+      function getCategoryLabel(item) {
+        if (!item || !item.category) return '';
+        if (item.category === 'Others') {
+          return String(item.otherCategory || '').trim();
+        }
+        return String(item.category).trim();
+      }
+
+      function getTaskDisplayTitle(item, fallbackIdx) {
+        const baseName = String((item && item.name) || '').trim();
+        const catLabel = getCategoryLabel(item);
+        if (baseName && catLabel) return baseName + ' ' + catLabel;
+        if (baseName) return baseName;
+        if (catLabel) return catLabel;
+        return 'Work #' + (fallbackIdx + 1);
       }
 
       const state = {
@@ -386,6 +506,7 @@
         nextTaskId: 2,
         tasks: [createEmptyTask(1)],
         records: [],
+        drawerOpen: false,
         exportAsset: {
           mode: 'png',
           pdfBlob: null,
@@ -409,6 +530,12 @@
         btnClearLog: document.getElementById('btn-clear-log'),
         historyList: document.getElementById('history-list'),
         historyBadge: document.getElementById('history-total-badge'),
+        swipeHandle: document.getElementById('swipe-handle'),
+        previewBackdrop: document.getElementById('preview-backdrop'),
+        previewDrawer: document.getElementById('preview-drawer'),
+        btnClosePreviewDrawer: document.getElementById('btn-close-preview-drawer'),
+        btnDrawerSavePdf: document.getElementById('btn-drawer-save-pdf'),
+        btnDrawerSavePng: document.getElementById('btn-drawer-save-png'),
         livePreviewContainer: document.getElementById('live-export-preview'),
         livePreviewSubtitle: document.getElementById('live-preview-subtitle'),
         livePreviewPagesBadge: document.getElementById('live-preview-pages-badge'),
@@ -416,7 +543,6 @@
         modal: document.getElementById('homescreen-modal'),
         btnCloseModal: document.getElementById('btn-close-modal'),
         btnCopyAppLink: document.getElementById('btn-copy-app-link'),
-        btnDownloadHtml: document.getElementById('btn-download-html'),
         exportModal: document.getElementById('export-modal'),
         exportTitle: document.getElementById('export-modal-title'),
         exportSubtitle: document.getElementById('export-modal-subtitle'),
@@ -443,7 +569,7 @@
 
       function loadRecords() {
         try {
-          const raw = localStorage.getItem(STORAGE_KEY);
+          const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('private_ot_work_records_v2');
           if (raw) {
             const parsed = JSON.parse(raw);
             if (Array.isArray(parsed)) state.records = parsed;
@@ -507,29 +633,32 @@
       }
 
       function computeTaskMetrics(task) {
-        const start = parseTimeValues(task.startHr, task.startMin);
-        const arrive = parseTimeValues(task.arriveHr, task.arriveMin);
-        const depart = parseTimeValues(task.departHr, task.departMin);
-        const arriveBack = task.excludeArriveBack
-          ? null
-          : parseTimeValues(task.arriveBackHr, task.arriveBackMin);
+        const start = task.excludeStart ? null : parseTimeValues(task.startHr, task.startMin);
+        const arrive = task.excludeArrive ? null : parseTimeValues(task.arriveHr, task.arriveMin);
+        const depart = task.excludeDepart ? null : parseTimeValues(task.departHr, task.departMin);
+        const arriveBack = task.excludeArriveBack ? null : parseTimeValues(task.arriveBackHr, task.arriveBackMin);
+
+        // Earliest included start boundary & latest included end boundary
+        const firstPoint = start || arrive;
+        const lastPoint = arriveBack || depart;
 
         let otMins = null;
-        if (start) {
-          if (task.excludeArriveBack) {
-            if (depart) otMins = diffMinutes(start.totalMins, depart.totalMins);
-          } else {
-            if (arriveBack) {
-              otMins = diffMinutes(start.totalMins, arriveBack.totalMins);
-            } else if (depart) {
-              otMins = diffMinutes(start.totalMins, depart.totalMins);
-            }
+        let deductMins = 0;
+        if (task.hasDeductedTime) {
+          const parsedDeduct = parseTimeValues(task.deductHr, task.deductMin);
+          if (parsedDeduct) {
+            deductMins = parsedDeduct.totalMins;
           }
+        }
+
+        if (firstPoint && lastPoint && firstPoint !== lastPoint) {
+          const rawOt = diffMinutes(firstPoint.totalMins, lastPoint.totalMins);
+          otMins = Math.max(0, rawOt - deductMins);
         }
 
         const onsiteMins = arrive && depart ? diffMinutes(arrive.totalMins, depart.totalMins) : null;
 
-        return { start, arrive, depart, arriveBack, otMins, onsiteMins };
+        return { start, arrive, depart, arriveBack, deductMins, otMins, onsiteMins };
       }
 
       function updateSummary() {
@@ -556,7 +685,7 @@
 
         el.totalDisplay.textContent = hasOt ? formatDuration(totalOt) : '—';
         el.onsiteDisplay.textContent = hasOnsite ? formatDuration(totalOnsite) : '—';
-        scheduleLivePreview();
+        if (state.drawerOpen) scheduleLivePreview();
       }
 
       function setDayType(dayType) {
@@ -568,16 +697,28 @@
           el.btnWeekend.classList.add('active');
           el.btnWeekday.classList.remove('active');
         }
-        scheduleLivePreview();
+        if (state.drawerOpen) scheduleLivePreview();
       }
 
-      function renderTimeRow(task, idx, label, hrField, minField, disabled) {
-        const disabledAttr = disabled ? 'disabled' : '';
-        const dimClass = disabled ? 'opacity-45' : '';
+      function renderTimeRow(task, idx, label, hrField, minField, excludeField) {
+        const isExcluded = Boolean(task[excludeField]);
+        const disabledAttr = isExcluded ? 'disabled' : '';
+        const dimClass = isExcluded ? 'opacity-40' : '';
         return `
-          <div class="flex items-center justify-between gap-2 pr-1.5 sm:pr-2 transition-opacity ${dimClass}">
-            <span class="text-sm sm:text-base font-medium text-blue-50 min-w-0 flex-1 leading-tight">${label}</span>
-            <div class="flex items-end gap-2 sm:gap-3 shrink-0">
+          <div class="flex items-center justify-between gap-2 pr-1.5 sm:pr-2">
+            <label class="flex items-center gap-2 min-w-0 flex-1 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                data-field="${excludeField}"
+                data-id="${task.id}"
+                ${isExcluded ? 'checked' : ''}
+                title="Tick to exclude ${label}"
+                aria-label="Exclude ${label} for Task ${idx + 1}"
+                class="w-4 h-4 rounded border-blue-400/60 bg-[#0b1530] text-blue-500 focus:ring-blue-400 cursor-pointer shrink-0"
+              />
+              <span class="text-xs sm:text-base font-medium text-blue-50 leading-tight truncate ${isExcluded ? 'line-through text-blue-300/60' : ''}">${label}</span>
+            </label>
+            <div class="flex items-end gap-1.5 sm:gap-3 shrink-0 transition-opacity ${dimClass}">
               <div class="flex items-end gap-1">
                 <span class="text-xs sm:text-sm font-medium text-blue-300 pb-0.5">Hr:</span>
                 <input type="number" min="0" max="23" placeholder="00" inputmode="numeric"
@@ -607,47 +748,113 @@
                 ? `<button type="button" data-remove-task="${task.id}" class="text-xs font-medium text-rose-400 hover:text-rose-300 px-2 py-0.5 rounded hover:bg-rose-500/15 transition cursor-pointer">Remove</button>`
                 : '';
 
+            const catButtonsHtml = TASK_CATEGORIES.map((cat) => {
+              const isActive = task.category === cat;
+              return `<button type="button" data-cat-btn="${escapeHtml(cat)}" data-id="${task.id}" class="cat-btn ${isActive ? 'active' : ''} px-2.5 py-1 text-xs font-semibold cursor-pointer">${escapeHtml(cat)}</button>`;
+            }).join('');
+
+            const otherInputHtml =
+              task.category === 'Others'
+                ? `<input
+                    type="text"
+                    data-field="otherCategory"
+                    data-id="${task.id}"
+                    maxlength="40"
+                    value="${escapeHtml(task.otherCategory)}"
+                    placeholder="Specify other type..."
+                    aria-label="Task ${idx + 1} other type"
+                    class="w-full text-xs sm:text-sm font-medium text-blue-100 placeholder-blue-300/45 bg-[#0b1530] border border-blue-400/50 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-400"
+                  />`
+                : '';
+
             return `
               <div class="task-card p-4 sm:p-5 space-y-4 overflow-hidden" data-task-id="${task.id}">
-                <div class="space-y-2">
+                <div class="space-y-2.5">
                   <div class="flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2">
                       <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-md bg-blue-500/20 border border-blue-400/30 text-xs font-bold text-blue-200">
-                        Task #${idx + 1}
+                        Work #${idx + 1}
                       </span>
                       <span data-task-duration="${task.id}" class="text-xs font-semibold text-blue-300">—</span>
                     </div>
                     ${removeBtnHtml}
                   </div>
+
+                  <!-- Category Select Boxes ABOVE Task/Work Name -->
+                  <div class="space-y-2">
+                    <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Task ${idx + 1} type">
+                      ${catButtonsHtml}
+                    </div>
+                    ${otherInputHtml}
+                  </div>
+
+                  <!-- Task / Work Name -->
                   <input
                     type="text"
                     data-field="name"
                     data-id="${task.id}"
                     maxlength="100"
                     value="${escapeHtml(task.name)}"
-                    placeholder="Task / work name (e.g. Site maintenance)"
+                    placeholder="Hospital Name"
                     aria-label="Task ${idx + 1} name"
                     class="w-full text-sm sm:text-base font-medium text-white placeholder-blue-300/45 bg-[#0b1530] border border-[#2d4882] rounded-xl px-3.5 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
                   />
                 </div>
 
-                <div class="space-y-3.5 pt-1">
-                  ${renderTimeRow(task, idx, 'Start time', 'startHr', 'startMin', false)}
-                  ${renderTimeRow(task, idx, 'Arrive time', 'arriveHr', 'arriveMin', false)}
-                  ${renderTimeRow(task, idx, 'Depart time', 'departHr', 'departMin', false)}
-                  <div class="space-y-2">
-                    ${renderTimeRow(task, idx, 'Arrive back time', 'arriveBackHr', 'arriveBackMin', task.excludeArriveBack)}
-                    <label class="inline-flex items-center gap-2 text-xs text-blue-300 hover:text-blue-100 cursor-pointer select-none pt-0.5">
+                <div class="space-y-3 pt-1">
+                  <p class="text-[11px] font-medium text-blue-300/75">Tick box on left to exclude a timing</p>
+                  ${renderTimeRow(task, idx, 'Travel Start Time', 'startHr', 'startMin', 'excludeStart')}
+                  ${renderTimeRow(task, idx, 'Arrive at Site', 'arriveHr', 'arriveMin', 'excludeArrive')}
+                  ${renderTimeRow(task, idx, 'Depart Site', 'departHr', 'departMin', 'excludeDepart')}
+                  ${renderTimeRow(task, idx, 'Travel End Time', 'arriveBackHr', 'arriveBackMin', 'excludeArriveBack')}
+                </div>
+
+                <!-- Optional Deducted Time (right before Discussion / Description) -->
+                <div class="pt-1 border-t border-[#243b6b]/70">
+                  <div class="flex flex-wrap items-center justify-between gap-2 pr-1.5 sm:pr-2 pt-2">
+                    <label class="inline-flex items-center gap-2 cursor-pointer select-none">
                       <input
                         type="checkbox"
-                        data-field="excludeArriveBack"
+                        data-field="hasDeductedTime"
                         data-id="${task.id}"
-                        ${task.excludeArriveBack ? 'checked' : ''}
-                        class="w-4 h-4 rounded border-blue-400/50 bg-[#0b1530] text-blue-500 focus:ring-blue-400 cursor-pointer shrink-0"
+                        ${task.hasDeductedTime ? 'checked' : ''}
+                        aria-label="Enable deducted time for Task ${idx + 1}"
+                        class="w-4 h-4 rounded border-blue-400/60 bg-[#0b1530] text-blue-500 focus:ring-blue-400 cursor-pointer shrink-0"
                       />
-                      <span>Exclude Arrive back time (calculate OT up to Depart time)</span>
+                      <span class="text-xs sm:text-sm font-medium text-blue-200">Deducted time</span>
                     </label>
+                    ${task.hasDeductedTime ? `
+                      <div class="flex items-end gap-1.5 sm:gap-3 shrink-0">
+                        <div class="flex items-end gap-1">
+                          <span class="text-xs sm:text-sm font-medium text-blue-300 pb-0.5">Hr:</span>
+                          <input type="number" min="0" max="23" placeholder="00" inputmode="numeric"
+                            data-field="deductHr" data-id="${task.id}" data-max="23" value="${escapeHtml(task.deductHr)}"
+                            aria-label="Task ${idx + 1} deducted hour"
+                            class="underline-input w-9 sm:w-12 text-sm sm:text-base py-0.5" />
+                        </div>
+                        <div class="flex items-end gap-1">
+                          <span class="text-xs sm:text-sm font-medium text-blue-300 pb-0.5">Min:</span>
+                          <input type="number" min="0" max="59" placeholder="00" inputmode="numeric"
+                            data-field="deductMin" data-id="${task.id}" data-max="59" value="${escapeHtml(task.deductMin)}"
+                            aria-label="Task ${idx + 1} deducted minute"
+                            class="underline-input w-9 sm:w-12 text-sm sm:text-base py-0.5" />
+                        </div>
+                      </div>
+                    ` : ''}
                   </div>
+                </div>
+
+                <!-- Optional Discussion / Description -->
+                <div class="pt-1">
+                  <textarea
+                    rows="2"
+                    data-field="description"
+                    data-id="${task.id}"
+                    maxlength="240"
+                    placeholder="Discussion / description (optional)"
+                    aria-label="Task ${idx + 1} discussion or description"
+                    class="w-full text-xs sm:text-sm text-blue-100 placeholder-blue-300/45 bg-[#0b1530] border border-[#2d4882] rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400 resize-none"
+                  >${escapeHtml(task.description)}</textarea>
                 </div>
               </div>
             `;
@@ -657,22 +864,32 @@
         updateSummary();
       }
 
+      function sortRecordsChronologically(records) {
+        return [...records].sort((a, b) => {
+          const da = String(a.date || '');
+          const db = String(b.date || '');
+          if (da !== db) return da.localeCompare(db);
+          return (a.id || 0) - (b.id || 0);
+        });
+      }
+
       function renderHistory() {
-        const totalMinsAll = state.records.reduce((acc, r) => acc + (r.totalOtMins || 0), 0);
-        const totalWorksCount = state.records.reduce((acc, r) => acc + ((r.tasks && r.tasks.length) || 0), 0);
+        const sortedRecords = sortRecordsChronologically(state.records);
+        const totalMinsAll = sortedRecords.reduce((acc, r) => acc + (r.totalOtMins || 0), 0);
+        const totalWorksCount = sortedRecords.reduce((acc, r) => acc + ((r.tasks && r.tasks.length) || 0), 0);
         el.historyBadge.textContent =
           formatShortDuration(totalMinsAll) + ' (' + totalWorksCount + (totalWorksCount === 1 ? ' work)' : ' works)');
 
-        if (state.records.length === 0) {
+        if (sortedRecords.length === 0) {
           el.btnClearLog.classList.add('hidden');
           el.historyList.innerHTML =
             '<p class="text-sm text-blue-300/60 text-center py-4">No entries logged yet. Fill in your times and click "+ Log Day".</p>';
-          scheduleLivePreview();
+          if (state.drawerOpen) scheduleLivePreview();
           return;
         }
 
         el.btnClearLog.classList.remove('hidden');
-        el.historyList.innerHTML = state.records
+        el.historyList.innerHTML = sortedRecords
           .map((rec) => {
             const badgeCls =
               rec.dayType === 'Weekend'
@@ -681,14 +898,26 @@
 
             const tasksHtml = (rec.tasks || [])
               .map((t, i) => {
-                const backStr = t.excludeArriveBack ? 'Excluded' : (t.arriveBack || '—');
+                const startStr = t.excludeStart ? 'Excluded' : (t.start || '—');
+                const arriveStr = t.excludeArrive ? 'Excluded' : (t.arrive || '—');
+                const departStr = t.excludeDepart ? 'Excluded' : (t.depart || '—');
+                const endStr = t.excludeArriveBack ? 'Excluded' : (t.arriveBack || '—');
+                const titleStr = t.displayTitle || getTaskDisplayTitle(t, i);
+                const descHtml = t.description && t.description.trim()
+                  ? `<div class="text-[11px] text-blue-200/80 italic mt-0.5">${escapeHtml(t.description.trim())}</div>`
+                  : '';
+                const deductHtml = t.hasDeductedTime
+                  ? `<div class="text-[11px] text-rose-400 font-semibold mt-0.5">deducted time (${formatShortDuration(t.deductMins || 0)})</div>`
+                  : '';
                 return `
                   <div class="text-xs text-blue-200/85 mt-1.5 pl-2 border-l-2 border-blue-500/40">
-                    <span class="font-semibold text-white">${escapeHtml(t.name || ('Task #' + (i + 1)))}</span>
+                    <span class="font-semibold text-white">${escapeHtml(titleStr)}</span>
                     <span class="text-blue-300 ml-1">(${formatShortDuration(t.otMins)})</span>
                     <div class="text-[11px] text-blue-300/75">
-                      Start: ${escapeHtml(t.start || '—')} · Arrive: ${escapeHtml(t.arrive || '—')} · Depart: ${escapeHtml(t.depart || '—')} · Back: ${escapeHtml(backStr)}
+                      Travel Start: ${escapeHtml(startStr)} · Arrive: ${escapeHtml(arriveStr)} · Depart: ${escapeHtml(departStr)} · Travel End: ${escapeHtml(endStr)}
                     </div>
+                    ${descHtml}
+                    ${deductHtml}
                   </div>
                 `;
               })
@@ -717,7 +946,7 @@
           })
           .join('');
 
-        scheduleLivePreview();
+        if (state.drawerOpen) scheduleLivePreview();
       }
 
       function truncateText(ctx, text, maxWidth) {
@@ -735,16 +964,18 @@
         let sourceLabel = 'Saved OT Log';
 
         if (state.records.length > 0) {
-          const orderedRecords = [...state.records].reverse();
+          const orderedRecords = sortRecordsChronologically(state.records);
           orderedRecords.forEach((rec) => {
             (rec.tasks || []).forEach((t, idx) => {
               rows.push({
                 date: rec.date || '—',
-                dayType: rec.dayType || 'Weekday',
-                name: (t.name && t.name.trim()) ? t.name.trim() : ('Task #' + (idx + 1)),
-                start: t.start || '—',
-                arrive: t.arrive || '—',
-                depart: t.depart || '—',
+                dayType: rec.dayType === 'Weekend' ? 'Weekend' : 'Weekday',
+                name: t.displayTitle || getTaskDisplayTitle(t, idx),
+                description: String(t.description || '').trim(),
+                deductText: t.hasDeductedTime ? ('deducted time (' + formatShortDuration(t.deductMins || 0) + ')') : '',
+                start: t.excludeStart ? 'Excluded' : (t.start || '—'),
+                arrive: t.excludeArrive ? 'Excluded' : (t.arrive || '—'),
+                depart: t.excludeDepart ? 'Excluded' : (t.depart || '—'),
                 arriveBack: t.excludeArriveBack ? 'Excluded' : (t.arriveBack || '—'),
                 otMins: typeof t.otMins === 'number' ? t.otMins : null
               });
@@ -757,32 +988,72 @@
             const m = computeTaskMetrics(task);
             rows.push({
               date: dateStr,
-              dayType: state.dayType,
-              name: task.name.trim() || ('Task #' + (idx + 1)),
-              start: m.start ? m.start.formatted : '—',
-              arrive: m.arrive ? m.arrive.formatted : '—',
-              depart: m.depart ? m.depart.formatted : '—',
+              dayType: state.dayType === 'Weekend' ? 'Weekend' : 'Weekday',
+              name: getTaskDisplayTitle(task, idx),
+              description: String(task.description || '').trim(),
+              deductText: task.hasDeductedTime ? ('deducted time (' + formatShortDuration(m.deductMins || 0) + ')') : '',
+              start: task.excludeStart ? 'Excluded' : (m.start ? m.start.formatted : '—'),
+              arrive: task.excludeArrive ? 'Excluded' : (m.arrive ? m.arrive.formatted : '—'),
+              depart: task.excludeDepart ? 'Excluded' : (m.depart ? m.depart.formatted : '—'),
               arriveBack: task.excludeArriveBack ? 'Excluded' : (m.arriveBack ? m.arriveBack.formatted : '—'),
               otMins: m.otMins
             });
           });
         }
 
-        rows.forEach((r, i) => {
+        // Separate into Weekday group and Weekend group (both chronologically past -> latest)
+        const weekdayRows = rows.filter((r) => r.dayType === 'Weekday');
+        const weekendRows = rows.filter((r) => r.dayType === 'Weekend');
+
+        weekdayRows.forEach((r, i) => {
+          r.num = String(i + 1);
+          r.otText = r.otMins !== null ? formatShortDuration(r.otMins) : '—';
+        });
+        weekendRows.forEach((r, i) => {
           r.num = String(i + 1);
           r.otText = r.otMins !== null ? formatShortDuration(r.otMins) : '—';
         });
 
-        return { rows, sourceLabel };
+        // Ordered list of active groups only (omit whichever group has 0 rows)
+        const groups = [];
+        if (weekdayRows.length > 0) {
+          const mins = weekdayRows.reduce((s, r) => s + (r.otMins || 0), 0);
+          const hasOt = weekdayRows.some((r) => r.otMins !== null);
+          groups.push({ type: 'Weekday', rows: weekdayRows, totalMins: mins, hasOt });
+        }
+        if (weekendRows.length > 0) {
+          const mins = weekendRows.reduce((s, r) => s + (r.otMins || 0), 0);
+          const hasOt = weekendRows.some((r) => r.otMins !== null);
+          groups.push({ type: 'Weekend', rows: weekendRows, totalMins: mins, hasOt });
+        }
+
+        const orderedRows = [...weekdayRows, ...weekendRows];
+        return { rows: orderedRows, groups, sourceLabel };
       }
 
-      function buildPageCanvas(pageRows, pageIndex, totalPages, meta) {
-        const W = 1360;
-        const headerBlockH = 150;
-        const tableHeaderH = 56;
-        const rowH = 66;
-        const footerH = 110;
-        const H = headerBlockH + 25 + tableHeaderH + pageRows.length * rowH + footerH + 35;
+      // Larger, high-legibility font & up to 10 works per page with separate Weekday / Weekend row groups
+      function buildPageCanvas(pageItems, pageIndex, totalPages, meta) {
+        const W = 1520;
+        const headerBannerH = 148;
+        const tableHeaderH = 68;
+        const groupBarH = 54;
+        const rowH = 74;
+        const footerH = 122;
+
+        const rowOneSubH = 104;
+        const rowTwoSubH = 132;
+        function getRowHeight(row) {
+          const hasDesc = Boolean(row && row.description && row.description.trim());
+          const hasDeduct = Boolean(row && row.deductText);
+          if (hasDesc && hasDeduct) return rowTwoSubH;
+          if (hasDesc || hasDeduct) return rowOneSubH;
+          return rowH;
+        }
+        const bodyH = pageItems.reduce((h, item) => {
+          if (item.kind === 'group') return h + groupBarH;
+          return h + getRowHeight(item.row);
+        }, 0);
+        const H = headerBannerH + 34 + tableHeaderH + bodyH + footerH + 36;
 
         const canvas = document.createElement('canvas');
         canvas.width = W;
@@ -792,80 +1063,133 @@
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, W, H);
 
+        // Dark blue top banner
         ctx.fillStyle = '#0f1d3d';
-        ctx.fillRect(0, 0, W, 130);
+        ctx.fillRect(0, 0, W, headerBannerH);
 
         ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 38px Inter, Arial, sans-serif';
-        ctx.fillText('OT WORK RECORD', 48, 66);
+        ctx.font = 'bold 46px Inter, Arial, sans-serif';
+        ctx.fillText('OT Work Record', 48, 72);
 
         ctx.fillStyle = '#93c5fd';
-        ctx.font = '500 20px Inter, Arial, sans-serif';
-        ctx.fillText(meta.sourceLabel + '  ·  ' + meta.totalWorks + (meta.totalWorks === 1 ? ' work total' : ' works total'), 48, 102);
+        ctx.font = '600 24px Inter, Arial, sans-serif';
+        ctx.fillText(
+          meta.sourceLabel + '  ·  ' + meta.totalWorks + (meta.totalWorks === 1 ? ' work total' : ' works total'),
+          48,
+          114
+        );
 
         ctx.textAlign = 'right';
         ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 26px Inter, Arial, sans-serif';
-        ctx.fillText('Page ' + (pageIndex + 1) + ' of ' + totalPages, W - 48, 64);
+        ctx.font = 'bold 30px Inter, Arial, sans-serif';
+        ctx.fillText('Page ' + (pageIndex + 1) + ' of ' + totalPages, W - 48, 70);
 
         ctx.fillStyle = '#bfdbfe';
-        ctx.font = '500 20px Inter, Arial, sans-serif';
-        ctx.fillText(meta.dateRange, W - 48, 100);
+        ctx.font = '600 23px Inter, Arial, sans-serif';
+        ctx.fillText(meta.dateRange, W - 48, 112);
         ctx.textAlign = 'left';
 
-        const tableX = 48;
-        const tableY = 165;
-        const tableW = W - 96;
+        const tableX = 44;
+        const tableY = headerBannerH + 32;
+        const tableW = W - 88; // 1432
 
         const cols = [
-          { label: '#', width: 52, align: 'center' },
-          { label: 'Date', width: 136, align: 'center' },
-          { label: 'Type', width: 112, align: 'center' },
-          { label: 'Task / Work Name', width: 294, align: 'left' },
-          { label: 'Start', width: 112, align: 'center' },
-          { label: 'Arrive', width: 112, align: 'center' },
-          { label: 'Depart', width: 112, align: 'center' },
-          { label: 'Arrive Back', width: 146, align: 'center' },
-          { label: 'OT Duration', width: 188, align: 'right' }
+          { label: '#', width: 58, align: 'center' },
+          { label: 'Date', width: 168, align: 'center' },
+          { label: 'Hospital / Work', width: 366, align: 'left' },
+          { label: 'Travel Start', width: 155, align: 'center' },
+          { label: 'Arrive Site', width: 155, align: 'center' },
+          { label: 'Depart Site', width: 155, align: 'center' },
+          { label: 'Travel End', width: 155, align: 'center' },
+          { label: 'Net OT Duration', width: 220, align: 'right' }
         ];
 
+        // Table Header
         ctx.fillStyle = '#172e63';
         ctx.fillRect(tableX, tableY, tableW, tableHeaderH);
 
         ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 18px Inter, Arial, sans-serif';
+        ctx.font = 'bold 22px Inter, Arial, sans-serif';
         let cx = tableX;
         cols.forEach((col) => {
           if (col.align === 'center') {
             ctx.textAlign = 'center';
-            ctx.fillText(col.label, cx + col.width / 2, tableY + 35);
+            ctx.fillText(col.label, cx + col.width / 2, tableY + 42);
           } else if (col.align === 'right') {
             ctx.textAlign = 'right';
-            ctx.fillText(col.label, cx + col.width - 14, tableY + 35);
+            ctx.fillText(col.label, cx + col.width - 16, tableY + 42);
           } else {
             ctx.textAlign = 'left';
-            ctx.fillText(col.label, cx + 14, tableY + 35);
+            ctx.fillText(col.label, cx + 16, tableY + 42);
           }
           cx += col.width;
         });
         ctx.textAlign = 'left';
 
-        pageRows.forEach((row, i) => {
-          const ry = tableY + tableHeaderH + i * rowH;
-          ctx.fillStyle = i % 2 === 0 ? '#f8fafc' : '#ffffff';
-          ctx.fillRect(tableX, ry, tableW, rowH);
+        // Draw Group Headers & Data Rows
+        let cursorY = tableY + tableHeaderH;
+        let rowStripe = 0;
+        const dataRowBands = [];
+
+        pageItems.forEach((item) => {
+          if (item.kind === 'group') {
+            const isWeekend = item.type === 'Weekend';
+            ctx.fillStyle = isWeekend ? '#fef3c7' : '#dbeafe';
+            ctx.fillRect(tableX, cursorY, tableW, groupBarH);
+
+            // Left accent strip
+            ctx.fillStyle = isWeekend ? '#d97706' : '#1d4ed8';
+            ctx.fillRect(tableX, cursorY, 8, groupBarH);
+
+            ctx.fillStyle = isWeekend ? '#92400e' : '#1e3a8a';
+            ctx.font = 'bold 22px Inter, Arial, sans-serif';
+            const titleText =
+              item.type.toUpperCase() +
+              (item.continued ? ' (CONTINUED)' : '') +
+              '  ·  ' +
+              item.groupCount +
+              (item.groupCount === 1 ? ' work' : ' works');
+            ctx.fillText(titleText, tableX + 22, cursorY + 35);
+
+            ctx.textAlign = 'right';
+            ctx.font = 'bold 21px Inter, Arial, sans-serif';
+            const subLabel = item.type + ' Subtotal: ' + (item.groupHasOt ? formatShortDuration(item.groupMins) : '—');
+            ctx.fillText(subLabel, tableX + tableW - 18, cursorY + 35);
+            ctx.textAlign = 'left';
+
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(tableX, cursorY + groupBarH);
+            ctx.lineTo(tableX + tableW, cursorY + groupBarH);
+            ctx.stroke();
+
+            cursorY += groupBarH;
+            rowStripe = 0;
+            return;
+          }
+
+          const row = item.row;
+          const hasDesc = Boolean(row.description && row.description.trim());
+          const hasDeduct = Boolean(row.deductText);
+          const curRowH = getRowHeight(row);
+          const ry = cursorY;
+          dataRowBands.push({ y1: ry, y2: ry + curRowH });
+
+          ctx.fillStyle = rowStripe % 2 === 0 ? '#f8fafc' : '#ffffff';
+          ctx.fillRect(tableX, ry, tableW, curRowH);
+          rowStripe++;
 
           ctx.strokeStyle = '#cbd5e1';
-          ctx.lineWidth = 1;
+          ctx.lineWidth = 1.2;
           ctx.beginPath();
-          ctx.moveTo(tableX, ry + rowH);
-          ctx.lineTo(tableX + tableW, ry + rowH);
+          ctx.moveTo(tableX, ry + curRowH);
+          ctx.lineTo(tableX + tableW, ry + curRowH);
           ctx.stroke();
 
           const vals = [
             row.num,
             row.date,
-            row.dayType,
             row.name,
             row.start,
             row.arrive,
@@ -874,104 +1198,135 @@
             row.otText
           ];
 
+          const textCenterY = ry + Math.round(curRowH / 2) + 8;
+
           let x = tableX;
           cols.forEach((col, cIdx) => {
             const val = vals[cIdx];
-            if (cIdx === 7 && val === 'Excluded') {
-              ctx.fillStyle = '#64748b';
-              ctx.font = 'italic 17px Inter, Arial, sans-serif';
-            } else if (cIdx === 8) {
-              ctx.fillStyle = '#0f1d3d';
-              ctx.font = 'bold 18px Inter, Arial, sans-serif';
-            } else if (cIdx === 3) {
-              ctx.fillStyle = '#0f172a';
-              ctx.font = '600 18px Inter, Arial, sans-serif';
-            } else if (cIdx === 2) {
-              ctx.fillStyle = val === 'Weekend' ? '#b45309' : '#1e40af';
-              ctx.font = '600 17px Inter, Arial, sans-serif';
-            } else {
-              ctx.fillStyle = '#1e293b';
-              ctx.font = '500 18px Inter, Arial, sans-serif';
-            }
-
-            if (col.align === 'center') {
-              ctx.textAlign = 'center';
-              ctx.fillText(val, x + col.width / 2, ry + 40);
-            } else if (col.align === 'right') {
-              ctx.textAlign = 'right';
-              ctx.fillText(val, x + col.width - 14, ry + 40);
-            } else {
+            if (cIdx === 2) {
               ctx.textAlign = 'left';
-              ctx.fillText(truncateText(ctx, val, col.width - 24), x + 14, ry + 40);
+              ctx.fillStyle = '#0f172a';
+              ctx.font = '600 22px Inter, Arial, sans-serif';
+              if (hasDesc && hasDeduct) {
+                ctx.fillText(truncateText(ctx, val, col.width - 28), x + 16, ry + 38);
+                ctx.fillStyle = '#475569';
+                ctx.font = '500 18px Inter, Arial, sans-serif';
+                ctx.fillText(truncateText(ctx, row.description, col.width - 28), x + 16, ry + 72);
+                ctx.fillStyle = '#dc2626';
+                ctx.font = '600 18px Inter, Arial, sans-serif';
+                ctx.fillText(truncateText(ctx, row.deductText, col.width - 28), x + 16, ry + 104);
+              } else if (hasDesc) {
+                ctx.fillText(truncateText(ctx, val, col.width - 28), x + 16, ry + 42);
+                ctx.fillStyle = '#475569';
+                ctx.font = '500 18px Inter, Arial, sans-serif';
+                ctx.fillText(truncateText(ctx, row.description, col.width - 28), x + 16, ry + 76);
+              } else if (hasDeduct) {
+                ctx.fillText(truncateText(ctx, val, col.width - 28), x + 16, ry + 42);
+                ctx.fillStyle = '#dc2626';
+                ctx.font = '600 18px Inter, Arial, sans-serif';
+                ctx.fillText(truncateText(ctx, row.deductText, col.width - 28), x + 16, ry + 76);
+              } else {
+                ctx.fillText(truncateText(ctx, val, col.width - 28), x + 16, textCenterY);
+              }
+            } else {
+              if (val === 'Excluded') {
+                ctx.fillStyle = '#64748b';
+                ctx.font = 'italic 20px Inter, Arial, sans-serif';
+              } else if (cIdx === 7) {
+                ctx.fillStyle = '#0f1d3d';
+                ctx.font = 'bold 23px Inter, Arial, sans-serif';
+              } else {
+                ctx.fillStyle = '#1e293b';
+                ctx.font = '600 22px Inter, Arial, sans-serif';
+              }
+
+              if (col.align === 'center') {
+                ctx.textAlign = 'center';
+                ctx.fillText(val, x + col.width / 2, textCenterY);
+              } else if (col.align === 'right') {
+                ctx.textAlign = 'right';
+                ctx.fillText(val, x + col.width - 16, textCenterY);
+              } else {
+                ctx.textAlign = 'left';
+                ctx.fillText(truncateText(ctx, val, col.width - 28), x + 16, textCenterY);
+              }
             }
             x += col.width;
           });
           ctx.textAlign = 'left';
+
+          cursorY += curRowH;
         });
 
-        const totalTableH = tableHeaderH + pageRows.length * rowH;
-        ctx.strokeStyle = '#94a3b8';
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(tableX, tableY, tableW, totalTableH);
-
+        // Vertical column dividers only across data row bands (not across group header banners)
         let vx = tableX;
         cols.slice(0, -1).forEach((col) => {
           vx += col.width;
           ctx.strokeStyle = '#e2e8f0';
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.moveTo(vx, tableY + tableHeaderH);
-          ctx.lineTo(vx, tableY + totalTableH);
-          ctx.stroke();
+          ctx.lineWidth = 1.2;
+          dataRowBands.forEach((band) => {
+            ctx.beginPath();
+            ctx.moveTo(vx, band.y1);
+            ctx.lineTo(vx, band.y2);
+            ctx.stroke();
+          });
         });
 
-        const sumY = tableY + totalTableH + 22;
-        const pageOtMins = pageRows.reduce((acc, r) => acc + (r.otMins || 0), 0);
-        const pageHasOt = pageRows.some((r) => r.otMins !== null);
+        // Outer table border
+        const totalTableH = cursorY - tableY;
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(tableX, tableY, tableW, totalTableH);
+
+        // Footer Summary Box
+        const sumY = cursorY + 24;
+        const pageWorkRows = pageItems.filter((it) => it.kind === 'row').map((it) => it.row);
+        const pageOtMins = pageWorkRows.reduce((acc, r) => acc + (r.otMins || 0), 0);
+        const pageHasOt = pageWorkRows.some((r) => r.otMins !== null);
         const isLastPage = pageIndex === totalPages - 1;
 
         ctx.fillStyle = '#eff6ff';
-        ctx.fillRect(tableX, sumY, tableW, 68);
+        ctx.fillRect(tableX, sumY, tableW, 78);
         ctx.strokeStyle = '#93c5fd';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(tableX, sumY, tableW, 68);
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(tableX, sumY, tableW, 78);
 
         ctx.fillStyle = '#1e3a8a';
-        ctx.font = 'bold 20px Inter, Arial, sans-serif';
+        ctx.font = 'bold 24px Inter, Arial, sans-serif';
         if (totalPages === 1) {
           ctx.fillText(
             'TOTAL OT HOURS (' + meta.totalWorks + (meta.totalWorks === 1 ? ' work)' : ' works)'),
-            tableX + 20,
-            sumY + 42
+            tableX + 24,
+            sumY + 48
           );
           ctx.textAlign = 'right';
           ctx.fillStyle = '#0f1d3d';
-          ctx.font = 'bold 24px Inter, Arial, sans-serif';
-          ctx.fillText(meta.hasAnyOt ? formatDuration(meta.grandTotalMins) : '—', tableX + tableW - 20, sumY + 43);
+          ctx.font = 'bold 28px Inter, Arial, sans-serif';
+          ctx.fillText(meta.hasAnyOt ? formatDuration(meta.grandTotalMins) : '—', tableX + tableW - 24, sumY + 49);
         } else if (isLastPage) {
           ctx.fillText(
             'PAGE ' + (pageIndex + 1) + ' SUBTOTAL: ' + (pageHasOt ? formatShortDuration(pageOtMins) : '—'),
-            tableX + 20,
-            sumY + 42
+            tableX + 24,
+            sumY + 48
           );
           ctx.textAlign = 'right';
           ctx.fillStyle = '#0f1d3d';
-          ctx.font = 'bold 23px Inter, Arial, sans-serif';
+          ctx.font = 'bold 27px Inter, Arial, sans-serif';
           ctx.fillText(
             'GRAND TOTAL (' + meta.totalWorks + ' works): ' + (meta.hasAnyOt ? formatDuration(meta.grandTotalMins) : '—'),
-            tableX + tableW - 20,
-            sumY + 43
+            tableX + tableW - 24,
+            sumY + 49
           );
         } else {
           ctx.fillText(
-            'PAGE ' + (pageIndex + 1) + ' SUBTOTAL (' + pageRows.length + ' works)',
-            tableX + 20,
-            sumY + 42
+            'PAGE ' + (pageIndex + 1) + ' SUBTOTAL (' + pageWorkRows.length + ' works)',
+            tableX + 24,
+            sumY + 48
           );
           ctx.textAlign = 'right';
           ctx.fillStyle = '#0f1d3d';
-          ctx.font = 'bold 22px Inter, Arial, sans-serif';
-          ctx.fillText(pageHasOt ? formatDuration(pageOtMins) : '—', tableX + tableW - 20, sumY + 43);
+          ctx.font = 'bold 26px Inter, Arial, sans-serif';
+          ctx.fillText(pageHasOt ? formatDuration(pageOtMins) : '—', tableX + tableW - 24, sumY + 49);
         }
         ctx.textAlign = 'left';
 
@@ -979,7 +1334,7 @@
       }
 
       function buildAllPageCanvases() {
-        const { rows, sourceLabel } = collectAllExportRows();
+        const { rows, groups, sourceLabel } = collectAllExportRows();
         const grandTotalMins = rows.reduce((sum, r) => sum + (r.otMins || 0), 0);
         const hasAnyOt = rows.some((r) => r.otMins !== null);
 
@@ -993,11 +1348,49 @@
               : uniqueDates[0] + ' to ' + uniqueDates[uniqueDates.length - 1];
         }
 
-        const chunks = [];
-        for (let i = 0; i < rows.length; i += MAX_WORKS_PER_PAGE) {
-          chunks.push(rows.slice(i, i + MAX_WORKS_PER_PAGE));
+        // Paginate into pages of at most MAX_WORKS_PER_PAGE (10) work rows,
+        // inserting group headers for Weekday / Weekend (and omitting any empty group)
+        const pages = [];
+        let currentItems = [];
+        let currentWorkCount = 0;
+
+        groups.forEach((group) => {
+          let isContinued = false;
+          group.rows.forEach((row) => {
+            if (currentWorkCount >= MAX_WORKS_PER_PAGE) {
+              pages.push(currentItems);
+              currentItems = [];
+              currentWorkCount = 0;
+            }
+            const needsGroupHeader =
+              currentItems.length === 0 ||
+              currentItems[currentItems.length - 1].groupType !== group.type;
+
+            if (needsGroupHeader) {
+              currentItems.push({
+                kind: 'group',
+                type: group.type,
+                groupType: group.type,
+                groupCount: group.rows.length,
+                groupMins: group.totalMins,
+                groupHasOt: group.hasOt,
+                continued: isContinued
+              });
+            }
+
+            currentItems.push({
+              kind: 'row',
+              groupType: group.type,
+              row: row
+            });
+            currentWorkCount++;
+            isContinued = true;
+          });
+        });
+
+        if (currentItems.length > 0 || pages.length === 0) {
+          pages.push(currentItems);
         }
-        if (chunks.length === 0) chunks.push([]);
 
         const meta = {
           sourceLabel,
@@ -1007,21 +1400,20 @@
           dateRange
         };
 
-        const canvases = chunks.map((chunk, idx) => buildPageCanvas(chunk, idx, chunks.length, meta));
-        return { canvases, totalWorks: rows.length, totalPages: chunks.length, sourceLabel };
+        const canvases = pages.map((pageItems, idx) => buildPageCanvas(pageItems, idx, pages.length, meta));
+        return { canvases, totalWorks: rows.length, totalPages: pages.length, sourceLabel };
       }
 
-      // Live Export Preview rendered right below Saved OT History
       let previewTimer = null;
       function scheduleLivePreview() {
         clearTimeout(previewTimer);
-        previewTimer = setTimeout(renderLiveExportPreview, 80);
+        previewTimer = setTimeout(renderLiveExportPreview, 60);
       }
 
       function renderLiveExportPreview() {
         const { canvases, totalWorks, totalPages, sourceLabel } = buildAllPageCanvases();
         el.livePreviewSubtitle.textContent =
-          sourceLabel + ' · Exact PDF / PNG format (max 7 works per page)';
+          sourceLabel + ' · Exact PDF / PNG format (max 10 works per page)';
         el.livePreviewPagesBadge.textContent =
           totalPages + (totalPages === 1 ? ' page' : ' pages') + ' · ' + totalWorks + (totalWorks === 1 ? ' work' : ' works');
 
@@ -1035,7 +1427,7 @@
             return `
               <div>
                 ${labelHtml}
-                <div class="rounded-xl overflow-hidden border border-[#2d4882] bg-white shadow-md">
+                <div class="rounded-xl overflow-hidden border border-[#2d4882] bg-white shadow-lg">
                   <img src="${dataUrl}" alt="Export preview page ${idx + 1}" class="w-full h-auto block" />
                 </div>
               </div>
@@ -1043,6 +1435,102 @@
           })
           .join('');
       }
+
+      // Swipe Drawer Open / Close & Right-to-Left Gesture Support
+      function openPreviewDrawer() {
+        state.drawerOpen = true;
+        renderLiveExportPreview();
+        el.previewDrawer.classList.remove('dragging');
+        el.previewDrawer.style.transform = '';
+        el.previewDrawer.classList.remove('translate-x-full');
+        el.previewBackdrop.classList.remove('opacity-0', 'pointer-events-none');
+        el.previewBackdrop.classList.add('opacity-100');
+      }
+
+      function closePreviewDrawer() {
+        state.drawerOpen = false;
+        el.previewDrawer.classList.remove('dragging');
+        el.previewDrawer.style.transform = '';
+        el.previewDrawer.classList.add('translate-x-full');
+        el.previewBackdrop.classList.add('opacity-0', 'pointer-events-none');
+        el.previewBackdrop.classList.remove('opacity-100');
+      }
+
+      // Handle hold-and-swipe left on the white-blue arrow handle (pointer + touch)
+      let handleDrag = { active: false, startX: 0, currentX: 0, moved: false };
+
+      el.swipeHandle.addEventListener('pointerdown', (e) => {
+        handleDrag = { active: true, startX: e.clientX, currentX: e.clientX, moved: false };
+        el.swipeHandle.setPointerCapture(e.pointerId);
+        renderLiveExportPreview();
+        el.previewDrawer.classList.add('dragging');
+      });
+
+      el.swipeHandle.addEventListener('pointermove', (e) => {
+        if (!handleDrag.active) return;
+        const dx = handleDrag.startX - e.clientX; // positive when dragging left
+        if (Math.abs(dx) > 6) handleDrag.moved = true;
+        if (dx > 0) {
+          const drawerW = el.previewDrawer.offsetWidth || 500;
+          const clamped = Math.min(dx, drawerW);
+          el.previewDrawer.style.transform = 'translateX(' + (drawerW - clamped) + 'px)';
+          el.previewBackdrop.classList.remove('pointer-events-none');
+          el.previewBackdrop.style.opacity = String(Math.min(1, clamped / drawerW));
+        }
+      });
+
+      function finishHandleDrag(e) {
+        if (!handleDrag.active) return;
+        const dx = handleDrag.startX - e.clientX;
+        const wasMoved = handleDrag.moved;
+        handleDrag.active = false;
+        el.previewDrawer.classList.remove('dragging');
+        el.previewBackdrop.style.opacity = '';
+
+        if (!wasMoved || dx > 45) {
+          openPreviewDrawer();
+        } else {
+          closePreviewDrawer();
+        }
+      }
+
+      el.swipeHandle.addEventListener('pointerup', finishHandleDrag);
+      el.swipeHandle.addEventListener('pointercancel', finishHandleDrag);
+
+      // Also allow swiping right on the open drawer to close it
+      let drawerSwipe = { active: false, startX: 0, startY: 0 };
+      el.previewDrawer.addEventListener(
+        'touchstart',
+        (e) => {
+          if (!state.drawerOpen || e.touches.length !== 1) return;
+          drawerSwipe = { active: true, startX: e.touches[0].clientX, startY: e.touches[0].clientY };
+        },
+        { passive: true }
+      );
+      el.previewDrawer.addEventListener(
+        'touchend',
+        (e) => {
+          if (!drawerSwipe.active || e.changedTouches.length !== 1) return;
+          const dx = e.changedTouches[0].clientX - drawerSwipe.startX;
+          const dy = Math.abs(e.changedTouches[0].clientY - drawerSwipe.startY);
+          drawerSwipe.active = false;
+          if (dx > 70 && dy < 60) {
+            closePreviewDrawer();
+          }
+        },
+        { passive: true }
+      );
+
+      el.btnClosePreviewDrawer.addEventListener('click', closePreviewDrawer);
+      el.previewBackdrop.addEventListener('click', closePreviewDrawer);
+      el.btnDrawerSavePdf.addEventListener('click', () => {
+        closePreviewDrawer();
+        handleSavePdf();
+      });
+      el.btnDrawerSavePng.addEventListener('click', () => {
+        closePreviewDrawer();
+        handleSavePng();
+      });
 
       function clearExportUrls() {
         if (state.exportAsset.pdfUrl) {
@@ -1130,7 +1618,7 @@
 
         el.exportTitle.textContent = 'Save PNG Record';
         el.exportSubtitle.textContent =
-          totalWorks + (totalWorks === 1 ? ' work' : ' works') + ' across ' + totalPages + (totalPages === 1 ? ' page' : ' pages') + ' (max 7 per page)';
+          totalWorks + (totalWorks === 1 ? ' work' : ' works') + ' across ' + totalPages + (totalPages === 1 ? ' page' : ' pages') + ' (max 10 per page)';
         el.exportTip.innerHTML =
           '<strong>Save directly to Photos:</strong> Tap <strong>Save to Photos / Share</strong> (then choose <em>Save ' +
           (totalPages > 1 ? totalPages + ' Images' : 'Image') +
@@ -1183,7 +1671,7 @@
           const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
           const pageW = pdf.internal.pageSize.getWidth();
           const pageH = pdf.internal.pageSize.getHeight();
-          const margin = 12;
+          const margin = 10;
 
           canvases.forEach((canvas, idx) => {
             if (idx > 0) pdf.addPage();
@@ -1210,7 +1698,7 @@
 
         el.exportTitle.textContent = 'Save PDF Record';
         el.exportSubtitle.textContent =
-          totalWorks + (totalWorks === 1 ? ' work' : ' works') + ' across ' + totalPages + (totalPages === 1 ? ' page' : ' pages') + ' (max 7 per page)';
+          totalWorks + (totalWorks === 1 ? ' work' : ' works') + ' across ' + totalPages + (totalPages === 1 ? ' page' : ' pages') + ' (max 10 per page)';
         el.exportTip.innerHTML =
           'Tap <strong>Download PDF</strong> below to save the ' +
           (totalPages > 1 ? totalPages + '-page ' : '') +
@@ -1246,18 +1734,27 @@
             totalOtMins += m.otMins;
           }
           serializedTasks.push({
-            name: task.name.trim() || ('Task #' + (idx + 1)),
+            category: task.category || '',
+            otherCategory: String(task.otherCategory || '').trim(),
+            name: task.name.trim(),
+            displayTitle: getTaskDisplayTitle(task, idx),
+            description: String(task.description || '').trim(),
             start: m.start ? m.start.formatted : '',
+            excludeStart: Boolean(task.excludeStart),
             arrive: m.arrive ? m.arrive.formatted : '',
+            excludeArrive: Boolean(task.excludeArrive),
             depart: m.depart ? m.depart.formatted : '',
+            excludeDepart: Boolean(task.excludeDepart),
             arriveBack: m.arriveBack ? m.arriveBack.formatted : '',
-            excludeArriveBack: task.excludeArriveBack,
+            excludeArriveBack: Boolean(task.excludeArriveBack),
+            hasDeductedTime: Boolean(task.hasDeductedTime),
+            deductMins: m.deductMins || 0,
             otMins: m.otMins
           });
         });
 
         if (!hasValidTask) {
-          showToast('Enter Start time and Depart/Arrive back time for at least one task');
+          showToast('Enter at least a start and end timing for one task');
           return;
         }
 
@@ -1286,6 +1783,16 @@
         if (exModal) {
           exModal.classList.add('hidden');
           exModal.classList.remove('flex');
+        }
+        const drawer = clone.querySelector('#preview-drawer');
+        if (drawer) {
+          drawer.classList.add('translate-x-full');
+          drawer.style.transform = '';
+        }
+        const backdrop = clone.querySelector('#preview-backdrop');
+        if (backdrop) {
+          backdrop.classList.add('opacity-0', 'pointer-events-none');
+          backdrop.classList.remove('opacity-100');
         }
         const previewEl = clone.querySelector('#live-export-preview');
         if (previewEl) {
@@ -1328,27 +1835,13 @@
             () => showToast('Link copied'),
             () => {
               const ok = copyTextFallback(linkToCopy);
-              showToast(ok ? 'Link copied' : 'Use Download HTML to save the app');
+              showToast(ok ? 'Link copied' : 'Could not copy link');
             }
           );
         } else {
           const ok = copyTextFallback(linkToCopy);
-          showToast(ok ? 'Link copied' : 'Use Download HTML to save the app');
+          showToast(ok ? 'Link copied' : 'Could not copy link');
         }
-      }
-
-      function handleDownloadHtml() {
-        const html = getStandaloneHtml();
-        const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'ot-work-record.html';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-        showToast('Downloaded ot-work-record.html');
       }
 
       // Delegated events inside tasksContainer
@@ -1361,9 +1854,9 @@
         const task = state.tasks.find((t) => t.id === id);
         if (!task) return;
 
-        if (field === 'name') {
-          task.name = target.value;
-          scheduleLivePreview();
+        if (field === 'name' || field === 'otherCategory' || field === 'description') {
+          task[field] = target.value;
+          if (state.drawerOpen) scheduleLivePreview();
           return;
         }
 
@@ -1417,29 +1910,46 @@
 
       el.tasksContainer.addEventListener('change', (e) => {
         const target = e.target;
-        if (target.getAttribute('data-field') !== 'excludeArriveBack') return;
+        if (target.type !== 'checkbox') return;
+        const field = target.getAttribute('data-field');
         const id = Number(target.getAttribute('data-id'));
+        if (!field || !id) return;
         const task = state.tasks.find((t) => t.id === id);
         if (!task) return;
-        task.excludeArriveBack = target.checked;
+        task[field] = target.checked;
         renderTasks();
       });
 
       el.tasksContainer.addEventListener('click', (e) => {
+        const catBtn = e.target.closest('[data-cat-btn]');
+        if (catBtn) {
+          const id = Number(catBtn.getAttribute('data-id'));
+          const cat = catBtn.getAttribute('data-cat-btn');
+          const task = state.tasks.find((t) => t.id === id);
+          if (!task) return;
+          task.category = task.category === cat ? '' : cat;
+          renderTasks();
+          if (task.category === 'Others') {
+            const otherInput = el.tasksContainer.querySelector('[data-field="otherCategory"][data-id="' + id + '"]');
+            if (otherInput) otherInput.focus();
+          }
+          return;
+        }
+
         const btn = e.target.closest('[data-remove-task]');
         if (!btn) return;
         const id = Number(btn.getAttribute('data-remove-task'));
         if (state.tasks.length <= 1) return;
         state.tasks = state.tasks.filter((t) => t.id !== id);
         renderTasks();
-        showToast('Task removed');
+        showToast('Work removed');
       });
 
       // Top-level controls
       el.date.value = state.date;
       el.date.addEventListener('change', () => {
         state.date = el.date.value;
-        scheduleLivePreview();
+        if (state.drawerOpen) scheduleLivePreview();
       });
 
       el.btnWeekday.addEventListener('click', () => setDayType('Weekday'));
@@ -1448,7 +1958,7 @@
       el.btnAddTask.addEventListener('click', () => {
         state.tasks.push(createEmptyTask(state.nextTaskId++));
         renderTasks();
-        showToast('Added Task #' + state.tasks.length);
+        showToast('Added Work #' + state.tasks.length);
       });
 
       el.btnSavePng.addEventListener('click', handleSavePng);
@@ -1541,15 +2051,14 @@
         if (e.target === el.modal) closeModal();
       });
       el.btnCopyAppLink.addEventListener('click', handleCopyAppLink);
-      el.btnDownloadHtml.addEventListener('click', handleDownloadHtml);
 
-      // Init — always ensure modals start closed
+      // Init — always ensure modals & drawer start closed
       closeModal();
       closeExportModal();
+      closePreviewDrawer();
       loadRecords();
       renderTasks();
       renderHistory();
-      renderLiveExportPreview();
     })();
   </script>
 </body>
