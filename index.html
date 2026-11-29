@@ -582,7 +582,7 @@
                 <span class="text-xs sm:text-sm font-medium text-blue-300 pb-0.5">Hr:</span>
                 <input type="number" min="0" max="23" placeholder="00" inputmode="numeric"
                   data-field="${hrField}" data-id="${task.id}" data-max="23" value="${escapeHtml(task[hrField])}"
-                  aria-label="Task ${idx + 1}${label} hour"
+                  aria-label="Task ${idx + 1} ${label} hour"
                   ${disabledAttr}
                   class="underline-input w-9 sm:w-12 text-sm sm:text-base py-0.5" />
               </div>
@@ -590,7 +590,7 @@
                 <span class="text-xs sm:text-sm font-medium text-blue-300 pb-0.5">Min:</span>
                 <input type="number" min="0" max="59" placeholder="00" inputmode="numeric"
                   data-field="${minField}" data-id="${task.id}" data-max="59" value="${escapeHtml(task[minField])}"
-                  aria-label="Task ${idx + 1}${label} minute"
+                  aria-label="Task ${idx + 1} ${label} minute"
                   ${disabledAttr}
                   class="underline-input w-9 sm:w-12 text-sm sm:text-base py-0.5" />
               </div>
@@ -633,7 +633,8 @@
 
                 <div class="space-y-3.5 pt-1">
                   ${renderTimeRow(task, idx, 'Start time', 'startHr', 'startMin', false)}
-                  ${renderTimeRow(task, idx, 'Arrive time', 'arriveHr', 'arriveMin', false)}${renderTimeRow(task, idx, 'Depart time', 'departHr', 'departMin', false)}
+                  ${renderTimeRow(task, idx, 'Arrive time', 'arriveHr', 'arriveMin', false)}
+                  ${renderTimeRow(task, idx, 'Depart time', 'departHr', 'departMin', false)}
                   <div class="space-y-2">
                     ${renderTimeRow(task, idx, 'Arrive back time', 'arriveBackHr', 'arriveBackMin', task.excludeArriveBack)}
                     <label class="inline-flex items-center gap-2 text-xs text-blue-300 hover:text-blue-100 cursor-pointer select-none pt-0.5">
@@ -686,7 +687,7 @@
                     <span class="font-semibold text-white">${escapeHtml(t.name || ('Task #' + (i + 1)))}</span>
                     <span class="text-blue-300 ml-1">(${formatShortDuration(t.otMins)})</span>
                     <div class="text-[11px] text-blue-300/75">
-                      Start: ${escapeHtml(t.start \vert{}\vert{} '—')} · Arrive: ${escapeHtml(t.arrive || '—')} · Depart: ${escapeHtml(t.depart \vert{}\vert{} '—')} · Back: ${escapeHtml(backStr)}
+                      Start: ${escapeHtml(t.start || '—')} · Arrive: ${escapeHtml(t.arrive || '—')} · Depart: ${escapeHtml(t.depart || '—')} · Back: ${escapeHtml(backStr)}
                     </div>
                   </div>
                 `;
@@ -1029,7 +1030,7 @@
             const dataUrl = canvas.toDataURL('image/png');
             const labelHtml =
               totalPages > 1
-                ? `<div class="text-xs font-semibold text-blue-300 mb-1.5">Page ${idx + 1} of${totalPages}</div>`
+                ? `<div class="text-xs font-semibold text-blue-300 mb-1.5">Page ${idx + 1} of ${totalPages}</div>`
                 : '';
             return `
               <div>
@@ -1070,7 +1071,8 @@
             return `
               <div class="space-y-1.5">
                 <div class="flex items-center justify-between gap-2">
-                  <span class="text-xs font-semibold text-blue-200">Page ${p.pageNum} of ${pngPages.length}</span>${perPageDownloadBtn}
+                  <span class="text-xs font-semibold text-blue-200">Page ${p.pageNum} of ${pngPages.length}</span>
+                  ${perPageDownloadBtn}
                 </div>
                 <div class="rounded-xl overflow-hidden border border-[#2d4882] bg-white">
                   <img src="${p.dataUrl}" alt="OT Record Page ${p.pageNum}" class="w-full h-auto block" />
