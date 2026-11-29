@@ -168,6 +168,29 @@
       animation: nudgeLeft 1.8s ease-in-out infinite;
     }
 
+    @keyframes pulseBlue {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(96, 165, 250, 0.55); transform: scale(1); }
+      50% { box-shadow: 0 0 0 8px rgba(96, 165, 250, 0); transform: scale(1.04); }
+    }
+    @keyframes slideSwipeDemo {
+      0%, 15% { transform: translateX(62%); opacity: 0.7; }
+      50%, 80% { transform: translateX(0%); opacity: 1; }
+      100% { transform: translateX(62%); opacity: 0.7; }
+    }
+    @keyframes floatBadge {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    @keyframes checkPop {
+      0%, 25% { opacity: 0.35; transform: scale(0.92); }
+      45%, 85% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0.35; transform: scale(0.92); }
+    }
+    .anim-pulse-blue { animation: pulseBlue 2s ease-in-out infinite; }
+    .anim-swipe-demo { animation: slideSwipeDemo 3.2s ease-in-out infinite; }
+    .anim-float { animation: floatBadge 2.2s ease-in-out infinite; }
+    .anim-check-pop { animation: checkPop 2.4s ease-in-out infinite; }
+
     @media print {
       body {
         background: #ffffff;
@@ -188,6 +211,14 @@
         <div>
           <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">OT Work Record</h1>
           <p class="text-xs text-blue-300/75 mt-0.5">Overtime Record for Individuals</p>
+          <button
+            type="button"
+            id="btn-instructions"
+            class="no-print mt-2 inline-flex items-center gap-1.5 text-[11px] font-semibold text-blue-200 hover:text-white bg-blue-500/15 hover:bg-blue-500/25 border border-blue-400/40 rounded-lg px-2.5 py-1 transition cursor-pointer"
+          >
+            <span class="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full bg-blue-400/30 text-[10px] text-white font-bold">?</span>
+            <span>Instructions</span>
+          </button>
         </div>
         <div class="flex items-center gap-2">
           <label for="ot-date" class="sr-only">Work Date</label>
@@ -475,6 +506,65 @@
     </div>
   </div>
 
+  <!-- Step-by-Step Animated Instructions Modal -->
+  <div
+    id="instructions-modal"
+    class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4 z-50"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="instructions-modal-title"
+  >
+    <div class="bg-[#0f1d3d] border border-[#2d4882] rounded-2xl max-w-md w-full shadow-2xl overflow-hidden flex flex-col">
+      <div class="flex items-center justify-between gap-2 px-5 py-4 border-b border-[#243b6b]">
+        <div>
+          <h3 id="instructions-modal-title" class="text-base sm:text-lg font-bold text-white">How to Use OT Work Record</h3>
+          <p id="inst-step-counter" class="text-xs text-blue-300/80 mt-0.5">Step 1 of 5</p>
+        </div>
+        <button
+          type="button"
+          id="btn-close-instructions"
+          aria-label="Close instructions"
+          class="text-blue-300 hover:text-white text-xl leading-none px-2 py-1 rounded-lg hover:bg-white/10 cursor-pointer"
+        >
+          &times;
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <!-- Animated Visual Illustration Stage -->
+        <div
+          id="inst-visual-stage"
+          class="h-44 rounded-xl bg-[#071026] border border-[#243b6b] p-4 flex items-center justify-center overflow-hidden relative"
+        ></div>
+
+        <!-- Step Title & Brief Explanation -->
+        <div class="space-y-1.5 min-h-[76px]">
+          <h4 id="inst-step-title" class="text-sm sm:text-base font-bold text-white"></h4>
+          <p id="inst-step-desc" class="text-xs sm:text-sm text-blue-200/90 leading-relaxed"></p>
+        </div>
+
+        <!-- Step Dots & Navigation -->
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-[#243b6b]">
+          <button
+            type="button"
+            id="btn-inst-prev"
+            class="text-xs font-semibold text-blue-200 hover:text-white bg-[#152752] hover:bg-[#1e3770] border border-[#2d4882] px-3 py-1.5 rounded-lg transition cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+          >
+            ← Prev
+          </button>
+          <div id="inst-dots" class="flex items-center gap-1.5"></div>
+          <button
+            type="button"
+            id="btn-inst-next"
+            class="text-xs font-semibold text-white bg-blue-600 hover:bg-blue-500 px-3.5 py-1.5 rounded-lg transition cursor-pointer"
+          >
+            Next →
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div
     id="toast"
@@ -486,6 +576,8 @@
   <script>
     (function () {
       const STORAGE_KEY = 'private_ot_work_records_v3';
+      const VERSION_KEY = 'private_ot_app_version';
+      const APP_VERSION = '2.6';
       const MAX_WORKS_PER_PAGE = 10;
       const TASK_CATEGORIES = ['FU', 'Clinic', 'Implant', 'PD', 'Visit', 'CL', 'MRI', 'Others'];
       const HOSPITAL_LIST = [
@@ -618,6 +710,16 @@
         btnExportShare: document.getElementById('btn-export-share'),
         btnExportDownload: document.getElementById('btn-export-download'),
         btnExportPrint: document.getElementById('btn-export-print'),
+        btnInstructions: document.getElementById('btn-instructions'),
+        instructionsModal: document.getElementById('instructions-modal'),
+        btnCloseInstructions: document.getElementById('btn-close-instructions'),
+        instStepCounter: document.getElementById('inst-step-counter'),
+        instVisualStage: document.getElementById('inst-visual-stage'),
+        instStepTitle: document.getElementById('inst-step-title'),
+        instStepDesc: document.getElementById('inst-step-desc'),
+        instDots: document.getElementById('inst-dots'),
+        btnInstPrev: document.getElementById('btn-inst-prev'),
+        btnInstNext: document.getElementById('btn-inst-next'),
         toast: document.getElementById('toast')
       };
 
@@ -1052,6 +1154,60 @@
         return trimmed + '…';
       }
 
+      // Word + character-safe text wrapping so long Hospital/Work names & descriptions wrap cleanly to line 2, 3, ...
+      function wrapTextLines(ctx, text, maxWidth) {
+        const raw = String(text || '').trim();
+        if (!raw) return [];
+        const lines = [];
+        const paragraphs = raw.split(/\r?\n/);
+
+        paragraphs.forEach((para) => {
+          const words = para.split(/\s+/).filter(Boolean);
+          if (words.length === 0) return;
+          let current = '';
+
+          const pushBrokenWord = (word) => {
+            let chunk = '';
+            for (let i = 0; i < word.length; i++) {
+              const test = chunk + word[i];
+              if (ctx.measureText(test).width > maxWidth && chunk.length > 0) {
+                lines.push(chunk);
+                chunk = word[i];
+              } else {
+                chunk = test;
+              }
+            }
+            return chunk;
+          };
+
+          words.forEach((word) => {
+            if (!current) {
+              if (ctx.measureText(word).width <= maxWidth) {
+                current = word;
+              } else {
+                current = pushBrokenWord(word);
+              }
+            } else {
+              const candidate = current + ' ' + word;
+              if (ctx.measureText(candidate).width <= maxWidth) {
+                current = candidate;
+              } else {
+                lines.push(current);
+                if (ctx.measureText(word).width <= maxWidth) {
+                  current = word;
+                } else {
+                  current = pushBrokenWord(word);
+                }
+              }
+            }
+          });
+
+          if (current) lines.push(current);
+        });
+
+        return lines;
+      }
+
       function collectAllExportRows() {
         const rows = [];
         let sourceLabel = 'Saved OT Log';
@@ -1124,34 +1280,64 @@
         return { rows: orderedRows, groups, sourceLabel };
       }
 
-      // Larger, high-legibility font & up to 10 works per page with separate Weekday / Weekend row groups
+      // High-DPI (2x Retina) crisp preview & export with shorter Hospital/Work column and larger text
       function buildPageCanvas(pageItems, pageIndex, totalPages, meta) {
-        const W = 1520;
-        const headerBannerH = 148;
-        const tableHeaderH = 68;
-        const groupBarH = 54;
-        const rowH = 74;
-        const footerH = 122;
+        const SCALE = 2;
+        const W = 1440;
+        const headerBannerH = 156;
+        const tableHeaderH = 72;
+        const groupBarH = 58;
+        const minRowH = 82;
+        const footerH = 128;
+        const hospitalColWidth = 274;
+        const hospitalMaxTextW = hospitalColWidth - 26;
+        const titleLineH = 30;
+        const subLineH = 26;
+        const cellPadY = 20;
 
-        const rowOneSubH = 104;
-        const rowTwoSubH = 132;
-        function getRowHeight(row) {
-          const hasDesc = Boolean(row && row.description && row.description.trim());
-          const hasDeduct = Boolean(row && row.deductText);
-          if (hasDesc && hasDeduct) return rowTwoSubH;
-          if (hasDesc || hasDeduct) return rowOneSubH;
-          return rowH;
-        }
+        // Pre-measure wrapped lines for every row so row height & canvas height fit all lines cleanly
+        const measureCanvas = document.createElement('canvas');
+        const mCtx = measureCanvas.getContext('2d');
+        const rowLayouts = new Map();
+
+        pageItems.forEach((item) => {
+          if (item.kind !== 'row' || !item.row) return;
+          const row = item.row;
+
+          mCtx.font = 'bold 24px Inter, Arial, sans-serif';
+          const titleLines = wrapTextLines(mCtx, row.name, hospitalMaxTextW);
+
+          mCtx.font = '500 20px Inter, Arial, sans-serif';
+          const descLines = row.description && row.description.trim()
+            ? wrapTextLines(mCtx, row.description, hospitalMaxTextW)
+            : [];
+
+          mCtx.font = '600 20px Inter, Arial, sans-serif';
+          const deductLines = row.deductText
+            ? wrapTextLines(mCtx, row.deductText, hospitalMaxTextW)
+            : [];
+
+          let contentH = Math.max(1, titleLines.length) * titleLineH;
+          if (descLines.length > 0) contentH += 6 + descLines.length * subLineH;
+          if (deductLines.length > 0) contentH += 6 + deductLines.length * subLineH;
+
+          const computedH = Math.max(minRowH, contentH + cellPadY * 2);
+          rowLayouts.set(row, { titleLines, descLines, deductLines, contentH, rowH: computedH });
+        });
+
         const bodyH = pageItems.reduce((h, item) => {
           if (item.kind === 'group') return h + groupBarH;
-          return h + getRowHeight(item.row);
+          const layout = rowLayouts.get(item.row);
+          return h + (layout ? layout.rowH : minRowH);
         }, 0);
         const H = headerBannerH + 34 + tableHeaderH + bodyH + footerH + 36;
 
         const canvas = document.createElement('canvas');
-        canvas.width = W;
-        canvas.height = H;
+        canvas.width = W * SCALE;
+        canvas.height = H * SCALE;
         const ctx = canvas.getContext('2d');
+        ctx.scale(SCALE, SCALE);
+        ctx.imageSmoothingEnabled = true;
 
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, W, H);
@@ -1161,40 +1347,40 @@
         ctx.fillRect(0, 0, W, headerBannerH);
 
         ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 46px Inter, Arial, sans-serif';
-        ctx.fillText('OT Work Record', 48, 72);
+        ctx.font = 'bold 50px Inter, Arial, sans-serif';
+        ctx.fillText('OT Work Record', 44, 76);
 
         ctx.fillStyle = '#93c5fd';
-        ctx.font = '600 24px Inter, Arial, sans-serif';
+        ctx.font = '600 26px Inter, Arial, sans-serif';
         ctx.fillText(
           meta.sourceLabel + '  ·  ' + meta.totalWorks + (meta.totalWorks === 1 ? ' work total' : ' works total'),
-          48,
-          114
+          44,
+          120
         );
 
         ctx.textAlign = 'right';
         ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 30px Inter, Arial, sans-serif';
-        ctx.fillText('Page ' + (pageIndex + 1) + ' of ' + totalPages, W - 48, 70);
+        ctx.font = 'bold 32px Inter, Arial, sans-serif';
+        ctx.fillText('Page ' + (pageIndex + 1) + ' of ' + totalPages, W - 44, 74);
 
         ctx.fillStyle = '#bfdbfe';
-        ctx.font = '600 23px Inter, Arial, sans-serif';
-        ctx.fillText(meta.dateRange, W - 48, 112);
+        ctx.font = '600 25px Inter, Arial, sans-serif';
+        ctx.fillText(meta.dateRange, W - 44, 118);
         ctx.textAlign = 'left';
 
         const tableX = 44;
         const tableY = headerBannerH + 32;
-        const tableW = W - 88; // 1432
+        const tableW = W - 88; // 1352
 
         const cols = [
-          { label: '#', width: 58, align: 'center' },
+          { label: '#', width: 54, align: 'center' },
           { label: 'Date', width: 168, align: 'center' },
-          { label: 'Hospital / Work', width: 366, align: 'left' },
-          { label: 'Travel Start', width: 155, align: 'center' },
-          { label: 'Arrive Site', width: 155, align: 'center' },
-          { label: 'Depart Site', width: 155, align: 'center' },
-          { label: 'Travel End', width: 155, align: 'center' },
-          { label: 'Net OT Duration', width: 220, align: 'right' }
+          { label: 'Hospital / Work', width: 274, align: 'left' },
+          { label: 'Travel Start', width: 156, align: 'center' },
+          { label: 'Arrive Site', width: 156, align: 'center' },
+          { label: 'Depart Site', width: 156, align: 'center' },
+          { label: 'Travel End', width: 156, align: 'center' },
+          { label: 'Net OT Duration', width: 232, align: 'right' }
         ];
 
         // Table Header
@@ -1202,18 +1388,18 @@
         ctx.fillRect(tableX, tableY, tableW, tableHeaderH);
 
         ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 22px Inter, Arial, sans-serif';
+        ctx.font = 'bold 23px Inter, Arial, sans-serif';
         let cx = tableX;
         cols.forEach((col) => {
           if (col.align === 'center') {
             ctx.textAlign = 'center';
-            ctx.fillText(col.label, cx + col.width / 2, tableY + 42);
+            ctx.fillText(col.label, cx + col.width / 2, tableY + 45);
           } else if (col.align === 'right') {
             ctx.textAlign = 'right';
-            ctx.fillText(col.label, cx + col.width - 16, tableY + 42);
+            ctx.fillText(col.label, cx + col.width - 16, tableY + 45);
           } else {
             ctx.textAlign = 'left';
-            ctx.fillText(col.label, cx + 16, tableY + 42);
+            ctx.fillText(col.label, cx + 14, tableY + 45);
           }
           cx += col.width;
         });
@@ -1230,28 +1416,27 @@
             ctx.fillStyle = isWeekend ? '#fef3c7' : '#dbeafe';
             ctx.fillRect(tableX, cursorY, tableW, groupBarH);
 
-            // Left accent strip
             ctx.fillStyle = isWeekend ? '#d97706' : '#1d4ed8';
             ctx.fillRect(tableX, cursorY, 8, groupBarH);
 
             ctx.fillStyle = isWeekend ? '#92400e' : '#1e3a8a';
-            ctx.font = 'bold 22px Inter, Arial, sans-serif';
+            ctx.font = 'bold 24px Inter, Arial, sans-serif';
             const titleText =
               item.type.toUpperCase() +
               (item.continued ? ' (CONTINUED)' : '') +
               '  ·  ' +
               item.groupCount +
               (item.groupCount === 1 ? ' work' : ' works');
-            ctx.fillText(titleText, tableX + 22, cursorY + 35);
+            ctx.fillText(titleText, tableX + 22, cursorY + 38);
 
             ctx.textAlign = 'right';
-            ctx.font = 'bold 21px Inter, Arial, sans-serif';
+            ctx.font = 'bold 23px Inter, Arial, sans-serif';
             const subLabel = item.type + ' Subtotal: ' + (item.groupHasOt ? formatShortDuration(item.groupMins) : '—');
-            ctx.fillText(subLabel, tableX + tableW - 18, cursorY + 35);
+            ctx.fillText(subLabel, tableX + tableW - 18, cursorY + 38);
             ctx.textAlign = 'left';
 
             ctx.strokeStyle = '#94a3b8';
-            ctx.lineWidth = 1.4;
+            ctx.lineWidth = 1.5;
             ctx.beginPath();
             ctx.moveTo(tableX, cursorY + groupBarH);
             ctx.lineTo(tableX + tableW, cursorY + groupBarH);
@@ -1263,9 +1448,14 @@
           }
 
           const row = item.row;
-          const hasDesc = Boolean(row.description && row.description.trim());
-          const hasDeduct = Boolean(row.deductText);
-          const curRowH = getRowHeight(row);
+          const layout = rowLayouts.get(row) || {
+            titleLines: [row.name],
+            descLines: [],
+            deductLines: [],
+            contentH: titleLineH,
+            rowH: minRowH
+          };
+          const curRowH = layout.rowH;
           const ry = cursorY;
           dataRowBands.push({ y1: ry, y2: ry + curRowH });
 
@@ -1274,7 +1464,7 @@
           rowStripe++;
 
           ctx.strokeStyle = '#cbd5e1';
-          ctx.lineWidth = 1.2;
+          ctx.lineWidth = 1.25;
           ctx.beginPath();
           ctx.moveTo(tableX, ry + curRowH);
           ctx.lineTo(tableX + tableW, ry + curRowH);
@@ -1291,46 +1481,51 @@
             row.otText
           ];
 
-          const textCenterY = ry + Math.round(curRowH / 2) + 8;
+          const textCenterY = ry + Math.round(curRowH / 2) + 9;
 
           let x = tableX;
           cols.forEach((col, cIdx) => {
             const val = vals[cIdx];
             if (cIdx === 2) {
               ctx.textAlign = 'left';
+              let lineY = ry + Math.round((curRowH - layout.contentH) / 2);
+
               ctx.fillStyle = '#0f172a';
-              ctx.font = '600 22px Inter, Arial, sans-serif';
-              if (hasDesc && hasDeduct) {
-                ctx.fillText(truncateText(ctx, val, col.width - 28), x + 16, ry + 38);
+              ctx.font = 'bold 24px Inter, Arial, sans-serif';
+              layout.titleLines.forEach((line) => {
+                lineY += titleLineH;
+                ctx.fillText(line, x + 14, lineY - 6);
+              });
+
+              if (layout.descLines.length > 0) {
+                lineY += 6;
                 ctx.fillStyle = '#475569';
-                ctx.font = '500 18px Inter, Arial, sans-serif';
-                ctx.fillText(truncateText(ctx, row.description, col.width - 28), x + 16, ry + 72);
+                ctx.font = '500 20px Inter, Arial, sans-serif';
+                layout.descLines.forEach((line) => {
+                  lineY += subLineH;
+                  ctx.fillText(line, x + 14, lineY - 5);
+                });
+              }
+
+              if (layout.deductLines.length > 0) {
+                lineY += 6;
                 ctx.fillStyle = '#dc2626';
-                ctx.font = '600 18px Inter, Arial, sans-serif';
-                ctx.fillText(truncateText(ctx, row.deductText, col.width - 28), x + 16, ry + 104);
-              } else if (hasDesc) {
-                ctx.fillText(truncateText(ctx, val, col.width - 28), x + 16, ry + 42);
-                ctx.fillStyle = '#475569';
-                ctx.font = '500 18px Inter, Arial, sans-serif';
-                ctx.fillText(truncateText(ctx, row.description, col.width - 28), x + 16, ry + 76);
-              } else if (hasDeduct) {
-                ctx.fillText(truncateText(ctx, val, col.width - 28), x + 16, ry + 42);
-                ctx.fillStyle = '#dc2626';
-                ctx.font = '600 18px Inter, Arial, sans-serif';
-                ctx.fillText(truncateText(ctx, row.deductText, col.width - 28), x + 16, ry + 76);
-              } else {
-                ctx.fillText(truncateText(ctx, val, col.width - 28), x + 16, textCenterY);
+                ctx.font = '600 20px Inter, Arial, sans-serif';
+                layout.deductLines.forEach((line) => {
+                  lineY += subLineH;
+                  ctx.fillText(line, x + 14, lineY - 5);
+                });
               }
             } else {
               if (val === 'Excluded') {
                 ctx.fillStyle = '#64748b';
-                ctx.font = 'italic 20px Inter, Arial, sans-serif';
+                ctx.font = 'italic 22px Inter, Arial, sans-serif';
               } else if (cIdx === 7) {
                 ctx.fillStyle = '#0f1d3d';
-                ctx.font = 'bold 23px Inter, Arial, sans-serif';
+                ctx.font = 'bold 26px Inter, Arial, sans-serif';
               } else {
                 ctx.fillStyle = '#1e293b';
-                ctx.font = '600 22px Inter, Arial, sans-serif';
+                ctx.font = '600 24px Inter, Arial, sans-serif';
               }
 
               if (col.align === 'center') {
@@ -1341,7 +1536,7 @@
                 ctx.fillText(val, x + col.width - 16, textCenterY);
               } else {
                 ctx.textAlign = 'left';
-                ctx.fillText(truncateText(ctx, val, col.width - 28), x + 16, textCenterY);
+                ctx.fillText(truncateText(ctx, val, col.width - 24), x + 14, textCenterY);
               }
             }
             x += col.width;
@@ -1351,12 +1546,12 @@
           cursorY += curRowH;
         });
 
-        // Vertical column dividers only across data row bands (not across group header banners)
+        // Vertical column dividers only across data row bands
         let vx = tableX;
         cols.slice(0, -1).forEach((col) => {
           vx += col.width;
           ctx.strokeStyle = '#e2e8f0';
-          ctx.lineWidth = 1.2;
+          ctx.lineWidth = 1.25;
           dataRowBands.forEach((band) => {
             ctx.beginPath();
             ctx.moveTo(vx, band.y1);
@@ -1379,47 +1574,47 @@
         const isLastPage = pageIndex === totalPages - 1;
 
         ctx.fillStyle = '#eff6ff';
-        ctx.fillRect(tableX, sumY, tableW, 78);
+        ctx.fillRect(tableX, sumY, tableW, 82);
         ctx.strokeStyle = '#93c5fd';
         ctx.lineWidth = 2.5;
-        ctx.strokeRect(tableX, sumY, tableW, 78);
+        ctx.strokeRect(tableX, sumY, tableW, 82);
 
         ctx.fillStyle = '#1e3a8a';
-        ctx.font = 'bold 24px Inter, Arial, sans-serif';
+        ctx.font = 'bold 26px Inter, Arial, sans-serif';
         if (totalPages === 1) {
           ctx.fillText(
             'TOTAL OT HOURS (' + meta.totalWorks + (meta.totalWorks === 1 ? ' work)' : ' works)'),
             tableX + 24,
-            sumY + 48
+            sumY + 51
           );
           ctx.textAlign = 'right';
           ctx.fillStyle = '#0f1d3d';
-          ctx.font = 'bold 28px Inter, Arial, sans-serif';
-          ctx.fillText(meta.hasAnyOt ? formatDuration(meta.grandTotalMins) : '—', tableX + tableW - 24, sumY + 49);
+          ctx.font = 'bold 30px Inter, Arial, sans-serif';
+          ctx.fillText(meta.hasAnyOt ? formatDuration(meta.grandTotalMins) : '—', tableX + tableW - 24, sumY + 52);
         } else if (isLastPage) {
           ctx.fillText(
             'PAGE ' + (pageIndex + 1) + ' SUBTOTAL: ' + (pageHasOt ? formatShortDuration(pageOtMins) : '—'),
             tableX + 24,
-            sumY + 48
+            sumY + 51
           );
           ctx.textAlign = 'right';
           ctx.fillStyle = '#0f1d3d';
-          ctx.font = 'bold 27px Inter, Arial, sans-serif';
+          ctx.font = 'bold 28px Inter, Arial, sans-serif';
           ctx.fillText(
             'GRAND TOTAL (' + meta.totalWorks + ' works): ' + (meta.hasAnyOt ? formatDuration(meta.grandTotalMins) : '—'),
             tableX + tableW - 24,
-            sumY + 49
+            sumY + 52
           );
         } else {
           ctx.fillText(
             'PAGE ' + (pageIndex + 1) + ' SUBTOTAL (' + pageWorkRows.length + ' works)',
             tableX + 24,
-            sumY + 48
+            sumY + 51
           );
           ctx.textAlign = 'right';
           ctx.fillStyle = '#0f1d3d';
-          ctx.font = 'bold 26px Inter, Arial, sans-serif';
-          ctx.fillText(pageHasOt ? formatDuration(pageOtMins) : '—', tableX + tableW - 24, sumY + 49);
+          ctx.font = 'bold 28px Inter, Arial, sans-serif';
+          ctx.fillText(pageHasOt ? formatDuration(pageOtMins) : '—', tableX + tableW - 24, sumY + 52);
         }
         ctx.textAlign = 'left';
 
@@ -1872,6 +2067,11 @@
           hsModal.classList.add('hidden');
           hsModal.classList.remove('flex');
         }
+        const instModal = clone.querySelector('#instructions-modal');
+        if (instModal) {
+          instModal.classList.add('hidden');
+          instModal.classList.remove('flex');
+        }
         const exModal = clone.querySelector('#export-modal');
         if (exModal) {
           exModal.classList.add('hidden');
@@ -2246,13 +2446,180 @@
       });
       el.btnCopyAppLink.addEventListener('click', handleCopyAppLink);
 
-      // Init — always ensure modals & drawer start closed
+      // Step-by-step Animated Instructions Modal
+      const INSTRUCTION_STEPS = [
+        {
+          title: '1. Pick Date & Day Type',
+          desc: 'Choose the work date at the top right, then select Weekday or Weekend. Your exported preview automatically separates Weekday and Weekend into clean groups.',
+          visual: `
+            <div class="w-full max-w-xs space-y-3">
+              <div class="flex items-center justify-between bg-[#0f1d3d] border border-[#2d4882] rounded-lg px-3 py-2">
+                <span class="text-xs font-bold text-white">OT Work Record</span>
+                <span class="text-[11px] font-semibold text-blue-200 bg-[#152752] border border-blue-400/50 rounded px-2 py-0.5 anim-float">2026-11-29</span>
+              </div>
+              <div class="flex items-center justify-center gap-3">
+                <span class="px-4 py-1.5 rounded-lg border-2 border-blue-400 bg-[#172e63] text-xs font-bold text-white anim-pulse-blue">Weekday</span>
+                <span class="px-4 py-1.5 rounded-lg border border-[#243b6b] text-xs font-semibold text-blue-300/70">Weekend</span>
+              </div>
+            </div>
+          `
+        },
+        {
+          title: '2. Select Work Types & Hospital',
+          desc: 'Tap one or more types (FU, Clinic, Implant, MRI, or Others to type your own), then search or type any Hospital Name. Selections join automatically (e.g. Chaopraya FU+Implant).',
+          visual: `
+            <div class="w-full max-w-xs space-y-2.5">
+              <div class="flex flex-wrap gap-1.5 justify-center">
+                <span class="px-2 py-0.5 rounded-md bg-blue-600 border border-blue-300 text-[11px] font-bold text-white anim-pulse-blue">FU</span>
+                <span class="px-2 py-0.5 rounded-md bg-[#0f1d3d] border border-[#2d4882] text-[11px] text-blue-300/70">Clinic</span>
+                <span class="px-2 py-0.5 rounded-md bg-blue-600 border border-blue-300 text-[11px] font-bold text-white anim-pulse-blue">Implant</span>
+                <span class="px-2 py-0.5 rounded-md bg-[#0f1d3d] border border-[#2d4882] text-[11px] text-blue-300/70">MRI</span>
+              </div>
+              <div class="bg-[#0f1d3d] border border-blue-400/60 rounded-lg px-3 py-2 flex items-center justify-between">
+                <span class="text-xs font-semibold text-white">Chaopraya</span>
+                <span class="text-[10px] text-blue-300">▼</span>
+              </div>
+              <div class="text-center text-[11px] font-semibold text-emerald-400 anim-float">→ Chaopraya FU+Implant</div>
+            </div>
+          `
+        },
+        {
+          title: '3. Enter Timings, Exclude (✕) & Deduct',
+          desc: 'Type Hr and Min for each step. Tick any white square (✕) to exclude a timing you do not need, or tick Deducted time to subtract break/extra hours (shown in red in the preview).',
+          visual: `
+            <div class="w-full max-w-xs space-y-2 bg-[#0f1d3d] border border-[#243b6b] rounded-xl p-3">
+              <div class="flex items-center justify-between text-xs">
+                <span class="flex items-center gap-2 text-blue-100"><span class="w-3.5 h-3.5 border-2 border-white rounded-sm inline-block"></span>Travel Start</span>
+                <span class="font-bold text-white">17 : 30</span>
+              </div>
+              <div class="flex items-center justify-between text-xs">
+                <span class="flex items-center gap-2 text-blue-300/60 line-through"><span class="w-3.5 h-3.5 border-2 border-white rounded-sm inline-flex items-center justify-center text-[10px] font-bold text-white anim-check-pop">✕</span>Travel End</span>
+                <span class="text-blue-300/40">Excluded</span>
+              </div>
+              <div class="flex items-center justify-between text-[11px] pt-1 border-t border-[#243b6b]">
+                <span class="text-rose-400 font-semibold anim-check-pop">deducted time (0h 30m)</span>
+                <span class="text-emerald-400 font-bold">Net: 3h 00m</span>
+              </div>
+            </div>
+          `
+        },
+        {
+          title: '4. Add Works & Log Your Day',
+          desc: 'Have multiple hospital visits in one day? Tap + Add another task / work, then tap + Log Day. Your Saved OT History automatically sorts dates from earliest to latest.',
+          visual: `
+            <div class="w-full max-w-xs space-y-2">
+              <div class="flex items-center justify-center gap-2">
+                <span class="px-2.5 py-1 rounded-lg border border-dashed border-blue-400/70 bg-blue-500/15 text-[11px] font-semibold text-blue-200">+ Add work</span>
+                <span class="px-3 py-1 rounded-lg bg-emerald-600 text-[11px] font-bold text-white anim-pulse-blue">+ Log Day</span>
+              </div>
+              <div class="bg-[#0f1d3d] border border-[#243b6b] rounded-lg p-2 space-y-1 text-[10px]">
+                <div class="flex justify-between text-blue-200"><span>2026-11-27 · Weekday</span><span class="text-emerald-400 font-bold">2h 30m</span></div>
+                <div class="flex justify-between text-white font-semibold"><span>2026-11-29 · Weekend</span><span class="text-emerald-400 font-bold">4h 00m</span></div>
+              </div>
+            </div>
+          `
+        },
+        {
+          title: '5. Swipe Preview & Save PDF / PNG',
+          desc: 'Hold and swipe the white-blue Preview tab on the right edge to inspect your formatted table (up to 10 works per page), then tap Save pdf or Save png. to export.',
+          visual: `
+            <div class="w-full max-w-xs h-32 relative rounded-xl bg-[#0f1d3d] border border-[#243b6b] overflow-hidden flex items-center">
+              <div class="pl-3 text-[10px] text-blue-300/60">OT Form</div>
+              <div class="absolute right-0 top-2 bottom-2 w-44 bg-white rounded-l-xl shadow-xl border-l-2 border-blue-400 p-2 anim-swipe-demo flex flex-col justify-between">
+                <div class="bg-[#0f1d3d] text-white text-[9px] font-bold px-2 py-1 rounded">OT Work Record</div>
+                <div class="space-y-1 px-1">
+                  <div class="h-2 bg-blue-100 rounded w-full"></div>
+                  <div class="h-2 bg-gray-200 rounded w-5/6"></div>
+                  <div class="h-2 bg-amber-100 rounded w-full"></div>
+                </div>
+                <div class="flex gap-1">
+                  <span class="flex-1 text-center bg-blue-600 text-white text-[8px] font-bold py-0.5 rounded">PDF</span>
+                  <span class="flex-1 text-center bg-[#152752] text-white text-[8px] font-bold py-0.5 rounded">PNG</span>
+                </div>
+              </div>
+              <div class="absolute right-0 top-1/2 -translate-y-1/2 bg-gradient-to-br from-white to-blue-400 text-[#0f1d3d] text-[9px] font-bold px-1.5 py-3 rounded-l-lg shadow">«</div>
+            </div>
+          `
+        }
+      ];
+
+      let instStep = 0;
+
+      function renderInstructionStep() {
+        const step = INSTRUCTION_STEPS[instStep];
+        el.instStepCounter.textContent = 'Step ' + (instStep + 1) + ' of ' + INSTRUCTION_STEPS.length;
+        el.instVisualStage.innerHTML = step.visual;
+        el.instStepTitle.textContent = step.title;
+        el.instStepDesc.textContent = step.desc;
+        el.btnInstPrev.disabled = instStep === 0;
+        el.btnInstNext.textContent = instStep === INSTRUCTION_STEPS.length - 1 ? 'Done ✓' : 'Next →';
+
+        el.instDots.innerHTML = INSTRUCTION_STEPS.map((_, idx) => {
+          const active = idx === instStep;
+          return `<button type="button" data-inst-dot="${idx}" aria-label="Go to step ${idx + 1}" class="h-2 rounded-full transition-all cursor-pointer ${active ? 'w-5 bg-blue-400' : 'w-2 bg-blue-300/35 hover:bg-blue-300/60'}"></button>`;
+        }).join('');
+      }
+
+      function openInstructionsModal() {
+        instStep = 0;
+        renderInstructionStep();
+        el.instructionsModal.classList.remove('hidden');
+        el.instructionsModal.classList.add('flex');
+      }
+
+      function closeInstructionsModal() {
+        el.instructionsModal.classList.add('hidden');
+        el.instructionsModal.classList.remove('flex');
+      }
+
+      el.btnInstructions.addEventListener('click', openInstructionsModal);
+      el.btnCloseInstructions.addEventListener('click', closeInstructionsModal);
+      el.instructionsModal.addEventListener('click', (e) => {
+        if (e.target === el.instructionsModal) closeInstructionsModal();
+      });
+      el.btnInstPrev.addEventListener('click', () => {
+        if (instStep > 0) {
+          instStep--;
+          renderInstructionStep();
+        }
+      });
+      el.btnInstNext.addEventListener('click', () => {
+        if (instStep < INSTRUCTION_STEPS.length - 1) {
+          instStep++;
+          renderInstructionStep();
+        } else {
+          closeInstructionsModal();
+        }
+      });
+      el.instDots.addEventListener('click', (e) => {
+        const dot = e.target.closest('[data-inst-dot]');
+        if (!dot) return;
+        instStep = Number(dot.getAttribute('data-inst-dot'));
+        renderInstructionStep();
+      });
+
+      // Init — keep Home Screen / Export / Preview closed, but show Instructions on first open, refresh/reopen, and new updates
       closeModal();
       closeExportModal();
       closePreviewDrawer();
       loadRecords();
       renderTasks();
       renderHistory();
+
+      let isNewUpdate = false;
+      try {
+        const prevVersion = localStorage.getItem(VERSION_KEY);
+        if (prevVersion && prevVersion !== APP_VERSION) {
+          isNewUpdate = true;
+        }
+        localStorage.setItem(VERSION_KEY, APP_VERSION);
+      } catch (e) {
+        // Ignore storage errors
+      }
+      openInstructionsModal();
+      if (isNewUpdate) {
+        el.instStepCounter.textContent = 'New Update (v' + APP_VERSION + ') · Step 1 of ' + INSTRUCTION_STEPS.length;
+      }
     })();
   </script>
 </body>
