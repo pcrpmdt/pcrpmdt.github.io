@@ -30,6 +30,37 @@
       background: radial-gradient(circle at top, #10234d 0%, #071026 65%);
       color: #e2e8f0;
       overflow-x: hidden;
+      padding-top: max(3.5rem, calc(env(safe-area-inset-top) + 2.25rem));
+    }
+
+    /* Timing exclude checkbox: white square edge only, transparent fill, X mark when ticked */
+    .exclude-x-box {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border: 2px solid #ffffff;
+      border-radius: 4px;
+      background-color: transparent;
+      display: inline-grid;
+      place-content: center;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.1s ease;
+    }
+    .exclude-x-box:hover {
+      border-color: #93c5fd;
+    }
+    .exclude-x-box:focus-visible {
+      outline: 2px solid #60a5fa;
+      outline-offset: 2px;
+    }
+    .exclude-x-box:checked {
+      background-color: transparent;
+      border-color: #ffffff;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 3.5L12.5 12.5M12.5 3.5L3.5 12.5' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: center;
+      background-size: 12px 12px;
     }
 
     input[type="number"]::-webkit-inner-spin-button,
@@ -148,7 +179,7 @@
     }
   </style>
 </head>
-<body class="min-h-screen py-6 sm:py-8 px-3 sm:px-6">
+<body class="min-h-screen pb-8 px-3 sm:px-6">
   <div class="max-w-xl mx-auto space-y-6 pr-2 sm:pr-0">
     <!-- Main OT Work Record Card -->
     <main id="record-card" class="bg-[#0f1d3d] rounded-2xl shadow-2xl border border-[#243b6b] p-4 sm:p-7">
@@ -749,7 +780,7 @@
                 ${isExcluded ? 'checked' : ''}
                 title="Tick to exclude ${label}"
                 aria-label="Exclude ${label} for Task ${idx + 1}"
-                class="w-4 h-4 rounded border-blue-400/60 bg-[#0b1530] text-blue-500 focus:ring-blue-400 cursor-pointer shrink-0"
+                class="exclude-x-box shrink-0"
               />
               <span class="text-xs sm:text-base font-medium text-blue-50 leading-tight truncate ${isExcluded ? 'line-through text-blue-300/60' : ''}">${label}</span>
             </label>
@@ -813,7 +844,16 @@
                       </span>
                       <span data-task-duration="${task.id}" class="text-xs font-semibold text-blue-300">—</span>
                     </div>
-                    ${removeBtnHtml}
+                    <div class="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        data-clear-task="${task.id}"
+                        class="text-xs font-medium text-blue-200/80 hover:text-white px-2 py-0.5 rounded border border-[#2d4882] hover:bg-white/10 transition cursor-pointer"
+                      >
+                        Clear all
+                      </button>
+                      ${removeBtnHtml}
+                    </div>
                   </div>
 
                   <!-- Multi-Select Category Boxes ABOVE Hospital Name -->
@@ -2068,6 +2108,18 @@
           if (justSelectedOthers) {
             const otherInput = el.tasksContainer.querySelector('[data-field="otherCategory"][data-id="' + id + '"]');
             if (otherInput) otherInput.focus();
+          }
+          return;
+        }
+
+        const clearBtn = e.target.closest('[data-clear-task]');
+        if (clearBtn) {
+          const id = Number(clearBtn.getAttribute('data-clear-task'));
+          const idx = state.tasks.findIndex((t) => t.id === id);
+          if (idx >= 0) {
+            state.tasks[idx] = createEmptyTask(id);
+            renderTasks();
+            showToast('Cleared Work #' + (idx + 1));
           }
           return;
         }
