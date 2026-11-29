@@ -457,11 +457,29 @@
       const STORAGE_KEY = 'private_ot_work_records_v3';
       const MAX_WORKS_PER_PAGE = 10;
       const TASK_CATEGORIES = ['FU', 'Clinic', 'Implant', 'PD', 'Visit', 'CL', 'Others'];
+      const HOSPITAL_LIST = [
+        'Air Force', 'Army', 'B.Care', 'Bang Phli', 'Bangkok Heart', 'Bangkok Pattaya',
+        'Banphaeo', 'BGH Korat (Nakhon Ratchasima)', 'BGH Phuket', 'BGH Udon Thani',
+        'BI', 'BKH Korat (Nakhon Ratchasima)', 'BMC', 'BMC-CM', 'BNH', 'CardioCore',
+        'CCIT', 'CGH Phahol', 'CGH Sai Mai', 'Chaopraya', 'Charoenkrung', 'Chula',
+        'Chulabhorn', 'CMU', 'Huachiew', 'Kasemrad', 'Krungthai Western', 'Mahachai 1',
+        'Nakhon Pathom', 'Navy', 'Ongkharak', 'Pet Praram 9', 'Petcharavej',
+        'Phatara-Thonburi', 'Phatthalung', 'Phetpunya', 'Phyathai 2', 'Piyavate',
+        'Police', 'Praram 9', 'PSU', 'PYT 3', 'PYT Nawamin', 'PYT Phaholyothin',
+        'PYT Sriracha', 'QSHC', 'Rajthanee', 'Rajvithi', 'Rama', 'Ramkhamhaeng',
+        'Ratchaburi', 'Ruamjairak', 'Sakon Nakhon', 'Sattahip', 'SiPH', 'Siriraj',
+        'Sisaket', 'SMV', 'SMV Srinakarin', 'SMV Sriracha', 'SMV Thonburi', 'Srisawan',
+        'St. Louis', 'Sukhumvit', 'Sunpasit', 'Surat Thani', 'Surin',
+        'Synphaet Ramintra', 'Synphaet Srinakarin', 'Taksin', 'Thainakarin',
+        'Thammasat', 'Thonburi', 'Thonburi 1', 'Thonburi 2 / Thawi Watthana',
+        'Ubonrak', 'Vejthani', 'Veterans', 'Vibharam Pattanakarn', 'Vibhavadi',
+        'Vichaiyut', 'VPR Pak Kret', 'Wattanapat Trang', 'ไตภูมิ', 'อุรุพงศ์'
+      ];
 
       function createEmptyTask(id) {
         return {
           id: id,
-          category: '',
+          categories: [],
           otherCategory: '',
           name: '',
           description: '',
@@ -483,12 +501,23 @@
         };
       }
 
+      function getSelectedCategories(item) {
+        if (!item) return [];
+        if (Array.isArray(item.categories)) return item.categories;
+        if (item.category) return [item.category];
+        return [];
+      }
+
       function getCategoryLabel(item) {
-        if (!item || !item.category) return '';
-        if (item.category === 'Others') {
-          return String(item.otherCategory || '').trim();
-        }
-        return String(item.category).trim();
+        const selected = getSelectedCategories(item);
+        if (selected.length === 0) return '';
+        const parts = selected
+          .map((cat) => {
+            if (cat === 'Others') return String((item && item.otherCategory) || '').trim();
+            return String(cat || '').trim();
+          })
+          .filter(Boolean);
+        return parts.join('+');
       }
 
       function getTaskDisplayTitle(item, fallbackIdx) {
@@ -748,13 +777,14 @@
                 ? `<button type="button" data-remove-task="${task.id}" class="text-xs font-medium text-rose-400 hover:text-rose-300 px-2 py-0.5 rounded hover:bg-rose-500/15 transition cursor-pointer">Remove</button>`
                 : '';
 
+            const selectedCats = getSelectedCategories(task);
             const catButtonsHtml = TASK_CATEGORIES.map((cat) => {
-              const isActive = task.category === cat;
-              return `<button type="button" data-cat-btn="${escapeHtml(cat)}" data-id="${task.id}" class="cat-btn ${isActive ? 'active' : ''} px-2.5 py-1 text-xs font-semibold cursor-pointer">${escapeHtml(cat)}</button>`;
+              const isActive = selectedCats.includes(cat);
+              return `<button type="button" data-cat-btn="${escapeHtml(cat)}" data-id="${task.id}" aria-pressed="${isActive ? 'true' : 'false'}" class="cat-btn ${isActive ? 'active' : ''} px-2.5 py-1 text-xs font-semibold cursor-pointer">${escapeHtml(cat)}</button>`;
             }).join('');
 
             const otherInputHtml =
-              task.category === 'Others'
+              selectedCats.includes('Others')
                 ? `<input
                     type="text"
                     data-field="otherCategory"
@@ -762,13 +792,13 @@
                     maxlength="40"
                     value="${escapeHtml(task.otherCategory)}"
                     placeholder="Specify other type..."
-                    aria-label="Task ${idx + 1} other type"
+                    aria-label="Work ${idx + 1} other type"
                     class="w-full text-xs sm:text-sm font-medium text-blue-100 placeholder-blue-300/45 bg-[#0b1530] border border-blue-400/50 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-400"
                   />`
                 : '';
 
             return `
-              <div class="task-card p-4 sm:p-5 space-y-4 overflow-hidden" data-task-id="${task.id}">
+              <div class="task-card p-4 sm:p-5 space-y-4 overflow-visible" data-task-id="${task.id}">
                 <div class="space-y-2.5">
                   <div class="flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2">
@@ -780,25 +810,42 @@
                     ${removeBtnHtml}
                   </div>
 
-                  <!-- Category Select Boxes ABOVE Task/Work Name -->
+                  <!-- Multi-Select Category Boxes ABOVE Hospital Name -->
                   <div class="space-y-2">
-                    <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Task ${idx + 1} type">
+                    <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Work ${idx + 1} type">
                       ${catButtonsHtml}
                     </div>
                     ${otherInputHtml}
                   </div>
 
-                  <!-- Task / Work Name -->
-                  <input
-                    type="text"
-                    data-field="name"
-                    data-id="${task.id}"
-                    maxlength="100"
-                    value="${escapeHtml(task.name)}"
-                    placeholder="Hospital Name"
-                    aria-label="Task ${idx + 1} name"
-                    class="w-full text-sm sm:text-base font-medium text-white placeholder-blue-300/45 bg-[#0b1530] border border-[#2d4882] rounded-xl px-3.5 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
-                  />
+                  <!-- Searchable & Scrollable Hospital Name Combobox (allows custom text freely) -->
+                  <div class="relative" data-hospital-box="${task.id}">
+                    <input
+                      type="text"
+                      autocomplete="off"
+                      data-field="name"
+                      data-id="${task.id}"
+                      maxlength="100"
+                      value="${escapeHtml(task.name)}"
+                      placeholder="Hospital Name"
+                      aria-label="Work ${idx + 1} hospital name"
+                      class="w-full text-sm sm:text-base font-medium text-white placeholder-blue-300/45 bg-[#0b1530] border border-[#2d4882] rounded-xl pl-3.5 pr-9 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
+                    />
+                    <button
+                      type="button"
+                      data-toggle-hospitals="${task.id}"
+                      aria-label="Toggle hospital list"
+                      class="absolute right-1.5 top-1/2 -translate-y-1/2 p-1.5 text-blue-300 hover:text-white rounded-lg hover:bg-white/10 transition cursor-pointer"
+                    >
+                      <svg class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                        <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
+                      </svg>
+                    </button>
+                    <div
+                      data-hospital-menu="${task.id}"
+                      class="hidden absolute left-0 right-0 top-full mt-1.5 max-h-56 overflow-y-auto bg-[#0b1530] border border-blue-400/50 rounded-xl shadow-2xl z-30 py-1"
+                    ></div>
+                  </div>
                 </div>
 
                 <div class="space-y-3 pt-1">
@@ -1734,7 +1781,7 @@
             totalOtMins += m.otMins;
           }
           serializedTasks.push({
-            category: task.category || '',
+            categories: [...getSelectedCategories(task)],
             otherCategory: String(task.otherCategory || '').trim(),
             name: task.name.trim(),
             displayTitle: getTaskDisplayTitle(task, idx),
@@ -1844,7 +1891,47 @@
         }
       }
 
+      function closeAllHospitalMenus(exceptId) {
+        const menus = el.tasksContainer.querySelectorAll('[data-hospital-menu]');
+        menus.forEach((m) => {
+          const mid = Number(m.getAttribute('data-hospital-menu'));
+          if (exceptId && mid === exceptId) return;
+          m.classList.add('hidden');
+        });
+      }
+
+      function populateHospitalMenu(id, filterText) {
+        const menu = el.tasksContainer.querySelector('[data-hospital-menu="' + id + '"]');
+        if (!menu) return;
+        const q = String(filterText || '').trim().toLowerCase();
+        const matches = q
+          ? HOSPITAL_LIST.filter((h) => h.toLowerCase().includes(q))
+          : HOSPITAL_LIST;
+
+        if (matches.length === 0) {
+          menu.innerHTML =
+            '<div class="px-3.5 py-2 text-xs text-blue-300/75">No list match — keep typing to use custom name</div>';
+        } else {
+          menu.innerHTML = matches
+            .map(
+              (h) =>
+                `<button type="button" data-pick-hospital="${escapeHtml(h)}" data-id="${id}" class="w-full text-left px-3.5 py-2 text-sm text-blue-100 hover:bg-blue-600/40 hover:text-white transition cursor-pointer">${escapeHtml(h)}</button>`
+            )
+            .join('');
+        }
+        menu.classList.remove('hidden');
+      }
+
       // Delegated events inside tasksContainer
+      el.tasksContainer.addEventListener('focusin', (e) => {
+        const target = e.target;
+        if (target.getAttribute('data-field') === 'name') {
+          const id = Number(target.getAttribute('data-id'));
+          closeAllHospitalMenus(id);
+          populateHospitalMenu(id, target.value);
+        }
+      });
+
       el.tasksContainer.addEventListener('input', (e) => {
         const target = e.target;
         const field = target.getAttribute('data-field');
@@ -1854,7 +1941,14 @@
         const task = state.tasks.find((t) => t.id === id);
         if (!task) return;
 
-        if (field === 'name' || field === 'otherCategory' || field === 'description') {
+        if (field === 'name') {
+          task.name = target.value;
+          populateHospitalMenu(id, target.value);
+          if (state.drawerOpen) scheduleLivePreview();
+          return;
+        }
+
+        if (field === 'otherCategory' || field === 'description') {
           task[field] = target.value;
           if (state.drawerOpen) scheduleLivePreview();
           return;
@@ -1921,15 +2015,51 @@
       });
 
       el.tasksContainer.addEventListener('click', (e) => {
+        const pickBtn = e.target.closest('[data-pick-hospital]');
+        if (pickBtn) {
+          const id = Number(pickBtn.getAttribute('data-id'));
+          const hospital = pickBtn.getAttribute('data-pick-hospital');
+          const task = state.tasks.find((t) => t.id === id);
+          if (task) {
+            task.name = hospital;
+            const input = el.tasksContainer.querySelector('[data-field="name"][data-id="' + id + '"]');
+            if (input) input.value = hospital;
+            closeAllHospitalMenus();
+            if (state.drawerOpen) scheduleLivePreview();
+          }
+          return;
+        }
+
+        const toggleBtn = e.target.closest('[data-toggle-hospitals]');
+        if (toggleBtn) {
+          const id = Number(toggleBtn.getAttribute('data-toggle-hospitals'));
+          const menu = el.tasksContainer.querySelector('[data-hospital-menu="' + id + '"]');
+          if (menu && !menu.classList.contains('hidden')) {
+            menu.classList.add('hidden');
+          } else {
+            closeAllHospitalMenus(id);
+            populateHospitalMenu(id, '');
+          }
+          return;
+        }
+
         const catBtn = e.target.closest('[data-cat-btn]');
         if (catBtn) {
           const id = Number(catBtn.getAttribute('data-id'));
           const cat = catBtn.getAttribute('data-cat-btn');
           const task = state.tasks.find((t) => t.id === id);
           if (!task) return;
-          task.category = task.category === cat ? '' : cat;
+          if (!Array.isArray(task.categories)) task.categories = [];
+          const existingIdx = task.categories.indexOf(cat);
+          let justSelectedOthers = false;
+          if (existingIdx >= 0) {
+            task.categories.splice(existingIdx, 1);
+          } else {
+            task.categories.push(cat);
+            if (cat === 'Others') justSelectedOthers = true;
+          }
           renderTasks();
-          if (task.category === 'Others') {
+          if (justSelectedOthers) {
             const otherInput = el.tasksContainer.querySelector('[data-field="otherCategory"][data-id="' + id + '"]');
             if (otherInput) otherInput.focus();
           }
@@ -1943,6 +2073,12 @@
         state.tasks = state.tasks.filter((t) => t.id !== id);
         renderTasks();
         showToast('Work removed');
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('[data-hospital-box]')) {
+          closeAllHospitalMenus();
+        }
       });
 
       // Top-level controls
