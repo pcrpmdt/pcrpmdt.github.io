@@ -12,6 +12,7 @@
   <title>OT Work Record</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -100,6 +101,27 @@
       cursor: not-allowed;
     }
 
+    .ampm-btn {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 6px;
+      border: 1px solid #2d4882;
+      background-color: #0b1530;
+      color: #8ea5d1;
+      transition: all 0.12s ease;
+      cursor: pointer;
+    }
+    .ampm-btn.active {
+      background-color: #2563eb;
+      border-color: #60a5fa;
+      color: #ffffff;
+    }
+    .ampm-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
     .day-btn {
       border: 2px solid transparent;
       border-radius: 12px;
@@ -161,7 +183,6 @@
       border-radius: 16px;
     }
 
-    /* Right-to-left swipe preview drawer */
     #preview-drawer {
       transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
       will-change: transform;
@@ -173,7 +194,6 @@
       padding-top: max(3.5rem, calc(env(safe-area-inset-top) + 2.25rem));
     }
 
-    /* White-blue floating right-edge swipe arrow handle */
     #swipe-handle {
       touch-action: none;
       user-select: none;
@@ -228,7 +248,7 @@
     <!-- Main OT Work Record Card -->
     <main id="record-card" class="bg-[#0f1d3d] rounded-2xl shadow-2xl border border-[#243b6b] p-4 sm:p-7">
       <!-- Top Header -->
-      <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+      <div class="flex flex-wrap items-start justify-between gap-3 mb-5">
         <div>
           <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">OT Work Record</h1>
           <p class="text-xs text-blue-300/75 mt-0.5">Overtime Record for Individuals</p>
@@ -259,30 +279,58 @@
         </div>
       </div>
 
-      <!-- Weekday / Weekend Selector -->
-      <div class="flex items-center justify-center gap-4 sm:gap-8 mb-6" role="group" aria-label="Day type">
+      <!-- User Identity Row (Name, Surname, Nickname) ABOVE Weekday OT / Weekend Duty -->
+      <div class="grid grid-cols-3 gap-2 mb-5">
+        <input
+          id="user-name"
+          type="text"
+          maxlength="40"
+          placeholder="Name"
+          aria-label="Name"
+          class="text-xs sm:text-sm font-medium text-white placeholder-blue-300/45 bg-[#0b1530] border border-[#2d4882] rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
+        />
+        <input
+          id="user-surname"
+          type="text"
+          maxlength="40"
+          placeholder="Surname"
+          aria-label="Surname"
+          class="text-xs sm:text-sm font-medium text-white placeholder-blue-300/45 bg-[#0b1530] border border-[#2d4882] rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
+        />
+        <input
+          id="user-nickname"
+          type="text"
+          maxlength="30"
+          placeholder="Nickname"
+          aria-label="Nickname"
+          class="text-xs sm:text-sm font-medium text-white placeholder-blue-300/45 bg-[#0b1530] border border-[#2d4882] rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
+        />
+      </div>
+
+      <!-- Weekday OT / Weekend Duty Selector -->
+      <div class="flex items-center justify-center gap-3 sm:gap-6 mb-6" role="group" aria-label="Day type">
         <button
           type="button"
           id="btn-weekday"
-          data-day="Weekday"
-          class="day-btn active px-6 py-2 text-lg sm:text-xl font-semibold cursor-pointer"
+          data-day="Weekday OT"
+          class="day-btn active px-4 sm:px-6 py-2 text-base sm:text-xl font-semibold cursor-pointer"
         >
-          Weekday
+          Weekday OT
         </button>
         <button
           type="button"
           id="btn-weekend"
-          data-day="Weekend"
-          class="day-btn px-6 py-2 text-lg sm:text-xl font-semibold cursor-pointer"
+          data-day="Weekend Duty"
+          class="day-btn px-4 sm:px-6 py-2 text-base sm:text-xl font-semibold cursor-pointer"
         >
-          Weekend
+          Weekend Duty
         </button>
       </div>
 
-      <!-- Dynamic Task List Container -->
+      <!-- Dynamic Work List Container -->
       <div id="tasks-container" class="space-y-4 mb-4"></div>
 
-      <!-- Plus Button to Add More Task / Work -->
+      <!-- Plus Button to Add More Work -->
       <div class="no-print mb-6">
         <button
           type="button"
@@ -295,35 +343,31 @@
       </div>
 
       <!-- Live Daily Summary Strip -->
-      <div id="summary-box" class="bg-[#0b1530] border border-[#243b6b] rounded-xl p-4 mb-6">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <p class="text-xs font-medium uppercase tracking-wider text-blue-300/80">Total Daily OT Duration</p>
-            <p id="total-ot-display" class="text-xl font-bold text-white mt-0.5">—</p>
-          </div>
-          <div class="text-right">
-            <p class="text-xs font-medium uppercase tracking-wider text-blue-300/80">On-Site Total</p>
-            <p id="onsite-display" class="text-sm font-semibold text-blue-200 mt-1">—</p>
-          </div>
-        </div>
-      </div>
+      <div id="summary-box" class="bg-[#0b1530] border border-[#243b6b] rounded-xl p-4 mb-6 space-y-3"></div>
 
-      <!-- Bottom Action Buttons (Save pdf / Save png. / Log Day) -->
-      <div class="no-print flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        <div class="flex items-center gap-3 flex-1">
+      <!-- Bottom Action Buttons (Save pdf / Save png. / Save Excel / Log Day) -->
+      <div class="no-print flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+        <div class="grid grid-cols-3 gap-2 flex-1">
           <button
             type="button"
             id="btn-save-pdf"
-            class="flex-1 bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white font-semibold py-2.5 px-4 rounded-xl transition cursor-pointer text-base shadow-md shadow-blue-950/50"
+            class="bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white font-semibold py-2.5 px-2.5 rounded-xl transition cursor-pointer text-sm sm:text-base shadow-md shadow-blue-950/50"
           >
             Save pdf
           </button>
           <button
             type="button"
             id="btn-save-png"
-            class="flex-1 bg-[#152752] hover:bg-[#1d356e] active:bg-[#102044] text-blue-100 border border-blue-400/60 font-semibold py-2.5 px-4 rounded-xl transition cursor-pointer text-base"
+            class="bg-[#152752] hover:bg-[#1d356e] active:bg-[#102044] text-blue-100 border border-blue-400/60 font-semibold py-2.5 px-2.5 rounded-xl transition cursor-pointer text-sm sm:text-base"
           >
             Save png.
+          </button>
+          <button
+            type="button"
+            id="btn-save-excel"
+            class="bg-teal-700 hover:bg-teal-600 active:bg-teal-800 text-white border border-teal-400/50 font-semibold py-2.5 px-2.5 rounded-xl transition cursor-pointer text-sm sm:text-base"
+          >
+            Save Excel
           </button>
         </div>
         <button
@@ -342,7 +386,7 @@
           id="btn-export-data"
           class="text-xs font-medium text-blue-200 hover:text-white bg-[#152752] hover:bg-[#1e3770] border border-[#2d4882] rounded-lg px-3 py-1.5 transition cursor-pointer"
         >
-          Download data file (.json)
+          Download data file
         </button>
         <button
           type="button"
@@ -360,7 +404,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
         <div>
           <h2 class="text-base font-bold text-white">Saved OT History</h2>
-          <p class="text-xs text-blue-300/75">Exporting PDF/PNG saves this entire log (max 10 works per page)</p>
+          <p class="text-xs text-blue-300/75">Sorted earliest to latest · Exports up to 10 works per page</p>
         </div>
         <div class="flex items-center gap-2">
           <span id="history-total-badge" class="text-xs font-semibold bg-[#152752] text-blue-200 border border-[#2d4882] px-2.5 py-1 rounded-full">
@@ -382,7 +426,7 @@
     </section>
   </div>
 
-  <!-- White-Blue Right-Edge Swipe Arrow Handle (Hold & Swipe Left or Tap to Open Preview) -->
+  <!-- White-Blue Right-Edge Swipe Arrow Handle -->
   <button
     type="button"
     id="swipe-handle"
@@ -434,25 +478,32 @@
       <div id="live-export-preview" class="space-y-4"></div>
     </div>
 
-    <div class="px-5 py-3.5 bg-[#0f1d3d] border-t border-[#243b6b] flex items-center gap-3">
+    <div class="px-5 py-3.5 bg-[#0f1d3d] border-t border-[#243b6b] grid grid-cols-3 gap-2.5">
       <button
         type="button"
         id="btn-drawer-save-pdf"
-        class="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-semibold py-2.5 px-4 rounded-xl text-sm transition cursor-pointer"
+        class="bg-blue-600 hover:bg-blue-500 text-white font-semibold py-2.5 px-3 rounded-xl text-sm transition cursor-pointer"
       >
         Save pdf
       </button>
       <button
         type="button"
         id="btn-drawer-save-png"
-        class="flex-1 bg-[#152752] hover:bg-[#1e3770] text-blue-100 border border-blue-400/60 font-semibold py-2.5 px-4 rounded-xl text-sm transition cursor-pointer"
+        class="bg-[#152752] hover:bg-[#1e3770] text-blue-100 border border-blue-400/60 font-semibold py-2.5 px-3 rounded-xl text-sm transition cursor-pointer"
       >
         Save png.
+      </button>
+      <button
+        type="button"
+        id="btn-drawer-save-excel"
+        class="bg-teal-700 hover:bg-teal-600 text-white border border-teal-400/50 font-semibold py-2.5 px-3 rounded-xl text-sm transition cursor-pointer"
+      >
+        Save Excel
       </button>
     </div>
   </aside>
 
-  <!-- Export Preview & Download Modal (PNG & PDF, multi-page aware) -->
+  <!-- Export Preview & Download Modal -->
   <div
     id="export-modal"
     class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4 z-50"
@@ -510,7 +561,7 @@
     </div>
   </div>
 
-  <!-- Add to Home Screen Modal (only opens when user clicks "+ Home Screen") -->
+  <!-- Add to Home Screen Modal -->
   <div
     id="homescreen-modal"
     class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4 z-50"
@@ -558,7 +609,7 @@
       <div class="flex items-center justify-between gap-2 px-5 py-4 border-b border-[#243b6b]">
         <div>
           <h3 id="instructions-modal-title" class="text-base sm:text-lg font-bold text-white">How to Use OT Work Record</h3>
-          <p id="inst-step-counter" class="text-xs text-blue-300/80 mt-0.5">Step 1 of 5</p>
+          <p id="inst-step-counter" class="text-xs text-blue-300/80 mt-0.5">Step 1 of 6</p>
         </div>
         <button
           type="button"
@@ -571,19 +622,16 @@
       </div>
 
       <div class="p-5 space-y-4">
-        <!-- Animated Visual Illustration Stage -->
         <div
           id="inst-visual-stage"
           class="h-44 rounded-xl bg-[#071026] border border-[#243b6b] p-4 flex items-center justify-center overflow-hidden relative"
         ></div>
 
-        <!-- Step Title & Brief Explanation -->
         <div class="space-y-1.5 min-h-[76px]">
           <h4 id="inst-step-title" class="text-sm sm:text-base font-bold text-white"></h4>
           <p id="inst-step-desc" class="text-xs sm:text-sm text-blue-200/90 leading-relaxed"></p>
         </div>
 
-        <!-- Step Dots & Navigation -->
         <div class="flex items-center justify-between gap-2 pt-2 border-t border-[#243b6b]">
           <button
             type="button"
@@ -616,12 +664,24 @@
   <script>
     (function () {
       const STORAGE_KEY = 'private_ot_work_records_v3';
+      const PROFILE_KEY = 'private_ot_user_profile_v1';
       const VERSION_KEY = 'private_ot_app_version';
-      const APP_VERSION = '2.8';
+      const APP_VERSION = '3.6';
       const MAX_WORKS_PER_PAGE = 10;
-      const TASK_CATEGORIES = ['FU', 'Clinic', 'Implant', 'PD', 'Visit', 'CL', 'MRI', 'Others'];
-      const IMPLANT_DEVICES = ['PPM', 'ICD', 'CRTD', 'CRT', 'EV-ICD', 'Micra', 'LinQ'];
+
+      const WEEKDAY_CATEGORIES = ['FU', 'Ward', 'Implant', 'Revise', 'Replacement', 'MRI', 'Others'];
+      const WEEKEND_CATEGORIES = ['FU', 'Ward', 'Implant', 'Revise', 'Replacement', 'MRI', 'Others'];
+      const IMPLANT_DEVICES = ['PPM', 'ICD', 'CRT', 'CRT-D', 'Micra', 'EV-ICD', 'Other'];
+      const CHAMBER_DEVICES = ['PPM', 'ICD'];
+      const IMPLANT_CHAMBERS = ['Single Chamber', 'Dual Chamber'];
+      const MICRA_TYPES = ['Micra AV', 'Micra VR'];
       const IMPLANT_OPTIONS = ['A-BBP', 'RV-LBBaP', 'LV-LBBaP'];
+      const REVISE_LEADS = [
+        { key: 'aLead', label: 'A Lead' },
+        { key: 'rvLead', label: 'RV Lead' },
+        { key: 'lvLead', label: 'LV Lead' }
+      ];
+
       const HOSPITAL_LIST = [
         'Air Force', 'Army', 'B.Care', 'Bang Phli', 'Bangkok Hat Yai', 'Bangkok Heart',
         'Bangkok Pattaya', 'Bangpakok 3', 'Bangpakok 9', 'Banphaeo',
@@ -647,27 +707,51 @@
         'Wattanapat Trang', 'ไตภูมิ', 'อุรุพงศ์'
       ];
 
+      function normalizeDayType(dt) {
+        if (dt === 'Weekend' || dt === 'Weekend Duty') return 'Weekend Duty';
+        return 'Weekday OT';
+      }
+
       function createEmptyTask(id) {
         return {
           id: id,
           categories: [],
           otherCategory: '',
-          implantDevices: [],
+          // Implant / Replacement details
+          implantDevice: '',
+          implantOtherDevice: '',
+          implantChamber: '',
+          implantMicraType: '',
+          showImplantModel: false,
+          implantModel: '',
           implantOptions: [],
+          // Revise details (Pocket / Lead)
+          reviseType: '',
+          showReviseModel: false,
+          reviseModel: '',
+          reviseLeads: { aLead: false, rvLead: false, lvLead: false },
+          reviseLeadNotes: { aLead: '', rvLead: '', lvLead: '' },
+          // Hospital & description
           name: '',
           description: '',
+          // 12-hour AM/PM timings
           startHr: '',
           startMin: '',
+          startAmPm: 'PM',
           excludeStart: false,
           arriveHr: '',
           arriveMin: '',
+          arriveAmPm: 'PM',
           excludeArrive: false,
           departHr: '',
           departMin: '',
+          departAmPm: 'PM',
           excludeDepart: false,
           arriveBackHr: '',
           arriveBackMin: '',
+          arriveBackAmPm: 'PM',
           excludeArriveBack: false,
+          // Deducted time (remains Hr / Min duration)
           hasDeductedTime: false,
           deductHr: '',
           deductMin: ''
@@ -693,14 +777,52 @@
         return parts.join('+');
       }
 
-      function getImplantDetailLabel(item) {
+      function getWorkDetailLabel(item) {
         if (!item) return '';
         const selectedCats = getSelectedCategories(item);
-        if (!selectedCats.includes('Implant')) return '';
-        const devs = Array.isArray(item.implantDevices) ? item.implantDevices : [];
-        const opts = Array.isArray(item.implantOptions) ? item.implantOptions : [];
-        const combined = [...devs, ...opts].filter(Boolean);
-        return combined.join(', ');
+        const sections = [];
+
+        // Implant / Replacement device detail
+        if (selectedCats.includes('Implant') || selectedCats.includes('Replacement')) {
+          const parts = [];
+          const dev = String(item.implantDevice || '').trim();
+          const devLabel = dev === 'Other' ? String(item.implantOtherDevice || '').trim() : dev;
+          if (devLabel) {
+            if (CHAMBER_DEVICES.includes(dev) && item.implantChamber) {
+              parts.push(devLabel + ' (' + item.implantChamber + ')');
+            } else if (dev === 'Micra' && item.implantMicraType) {
+              parts.push(devLabel + ' (' + item.implantMicraType + ')');
+            } else {
+              parts.push(devLabel);
+            }
+          } else if (Array.isArray(item.implantDevices) && item.implantDevices.length > 0) {
+            parts.push(item.implantDevices.join(', '));
+          }
+          if (item.showImplantModel && String(item.implantModel || '').trim()) {
+            parts.push('Model: ' + String(item.implantModel).trim());
+          }
+          const opts = Array.isArray(item.implantOptions) ? item.implantOptions.filter(Boolean) : [];
+          if (opts.length > 0) parts.push(opts.join(', '));
+          if (parts.length > 0) sections.push(parts.join(', '));
+        }
+
+        // Revise detail (Pocket / Lead)
+        if (selectedCats.includes('Revise') && item.reviseType) {
+          if (item.reviseType === 'Pocket') {
+            const m = item.showReviseModel && String(item.reviseModel || '').trim();
+            sections.push(m ? 'Pocket (Model: ' + m + ')' : 'Pocket');
+          } else if (item.reviseType === 'Lead') {
+            const leads = item.reviseLeads || {};
+            const notes = item.reviseLeadNotes || {};
+            const activeLeads = REVISE_LEADS.filter((l) => leads[l.key]).map((l) => {
+              const n = String(notes[l.key] || '').trim();
+              return n ? l.label + ': ' + n : l.label;
+            });
+            sections.push(activeLeads.length > 0 ? 'Lead (' + activeLeads.join(', ') + ')' : 'Lead');
+          }
+        }
+
+        return sections.join(' · ');
       }
 
       function getTaskDisplayTitle(item, fallbackIdx) {
@@ -712,9 +834,27 @@
         return 'Work #' + (fallbackIdx + 1);
       }
 
+      // Weekday regular working hours: 08:00 AM (480m) to 05:00 PM (1020m).
+      // Returns overlap minutes for indication only (never deducted from Net OT Duration).
+      function calcWeekdayWorkHourOverlap(startMins, endMins) {
+        if (typeof startMins !== 'number' || typeof endMins !== 'number') return 0;
+        const WORK_START = 8 * 60;  // 08:00 AM
+        const WORK_END = 17 * 60;   // 05:00 PM
+        const segments = endMins >= startMins
+          ? [[startMins, endMins]]
+          : [[startMins, 1440], [0, endMins]];
+        let overlap = 0;
+        segments.forEach(([a, b]) => {
+          const ov = Math.max(0, Math.min(b, WORK_END) - Math.max(a, WORK_START));
+          overlap += ov;
+        });
+        return overlap;
+      }
+
       const state = {
         date: new Date().toISOString().slice(0, 10),
-        dayType: 'Weekday',
+        dayType: 'Weekday OT',
+        profile: { name: '', surname: '', nickname: '' },
         nextTaskId: 2,
         tasks: [createEmptyTask(1)],
         records: [],
@@ -730,14 +870,17 @@
 
       const el = {
         date: document.getElementById('ot-date'),
+        userName: document.getElementById('user-name'),
+        userSurname: document.getElementById('user-surname'),
+        userNickname: document.getElementById('user-nickname'),
         btnWeekday: document.getElementById('btn-weekday'),
         btnWeekend: document.getElementById('btn-weekend'),
         tasksContainer: document.getElementById('tasks-container'),
         btnAddTask: document.getElementById('btn-add-task'),
-        totalDisplay: document.getElementById('total-ot-display'),
-        onsiteDisplay: document.getElementById('onsite-display'),
+        summaryBox: document.getElementById('summary-box'),
         btnSavePdf: document.getElementById('btn-save-pdf'),
         btnSavePng: document.getElementById('btn-save-png'),
+        btnSaveExcel: document.getElementById('btn-save-excel'),
         btnAddLog: document.getElementById('btn-add-log'),
         btnExportData: document.getElementById('btn-export-data'),
         btnImportData: document.getElementById('btn-import-data'),
@@ -751,6 +894,7 @@
         btnClosePreviewDrawer: document.getElementById('btn-close-preview-drawer'),
         btnDrawerSavePdf: document.getElementById('btn-drawer-save-pdf'),
         btnDrawerSavePng: document.getElementById('btn-drawer-save-png'),
+        btnDrawerSaveExcel: document.getElementById('btn-drawer-save-excel'),
         livePreviewContainer: document.getElementById('live-export-preview'),
         livePreviewSubtitle: document.getElementById('live-preview-subtitle'),
         livePreviewPagesBadge: document.getElementById('live-preview-pages-badge'),
@@ -792,12 +936,59 @@
         }, 2600);
       }
 
+      function loadProfile() {
+        try {
+          const raw = localStorage.getItem(PROFILE_KEY);
+          if (raw) {
+            const p = JSON.parse(raw);
+            if (p && typeof p === 'object') {
+              state.profile.name = String(p.name || '');
+              state.profile.surname = String(p.surname || '');
+              state.profile.nickname = String(p.nickname || '');
+            }
+          }
+        } catch (e) {
+          // Ignore storage errors
+        }
+        el.userName.value = state.profile.name;
+        el.userSurname.value = state.profile.surname;
+        el.userNickname.value = state.profile.nickname;
+      }
+
+      function saveProfile() {
+        try {
+          localStorage.setItem(PROFILE_KEY, JSON.stringify(state.profile));
+        } catch (e) {
+          // Ignore storage errors
+        }
+      }
+
+      function getUserFullDisplayName() {
+        const n = state.profile.name.trim();
+        const s = state.profile.surname.trim();
+        const nick = state.profile.nickname.trim();
+        const full = [n, s].filter(Boolean).join(' ');
+        if (full && nick) return full + ' (' + nick + ')';
+        if (full) return full;
+        if (nick) return '(' + nick + ')';
+        return '';
+      }
+
+      function getFilenamePrefix() {
+        const raw = state.profile.name.trim();
+        if (!raw) return '';
+        const safe = raw.replace(/[^a-zA-Z0-9\u0E00-\u0E7F_-]+/g, '_').replace(/^_+|_+$/g, '');
+        return safe ? safe + '_' : '';
+      }
+
       function loadRecords() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('private_ot_work_records_v2');
           if (raw) {
             const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed)) state.records = parsed;
+            if (Array.isArray(parsed)) {
+              state.records = parsed.map((r) => ({ ...r, dayType: normalizeDayType(r.dayType) }));
+            }
           }
         } catch (e) {
           state.records = [];
@@ -825,7 +1016,30 @@
           .replace(/'/g, '&#39;');
       }
 
-      function parseTimeValues(hRaw, mRaw) {
+      // 12-hour AM/PM parser for work timings
+      function parseTime12h(hRaw, mRaw, ampm) {
+        const hs = String(hRaw || '').trim();
+        const ms = String(mRaw || '').trim();
+        if (hs === '' && ms === '') return null;
+        let h12 = hs === '' ? 12 : parseInt(hs, 10);
+        const m = ms === '' ? 0 : parseInt(ms, 10);
+        if (Number.isNaN(h12) || Number.isNaN(m) || h12 < 1 || h12 > 12 || m < 0 || m > 59) {
+          return null;
+        }
+        const period = ampm === 'AM' ? 'AM' : 'PM';
+        let h24 = h12 % 12;
+        if (period === 'PM') h24 += 12;
+        return {
+          h12,
+          m,
+          period,
+          totalMins: h24 * 60 + m,
+          formatted: pad2(h12) + ':' + pad2(m) + ' ' + period
+        };
+      }
+
+      // Duration parser for Deducted time (Hr / Min)
+      function parseDurationValues(hRaw, mRaw) {
         const hs = String(hRaw || '').trim();
         const ms = String(mRaw || '').trim();
         if (hs === '' && ms === '') return null;
@@ -834,7 +1048,7 @@
         if (Number.isNaN(h) || Number.isNaN(m) || h < 0 || h > 23 || m < 0 || m > 59) {
           return null;
         }
-        return { h, m, totalMins: h * 60 + m, formatted: pad2(h) + ':' + pad2(m) };
+        return { h, m, totalMins: h * 60 + m };
       }
 
       function diffMinutes(fromMins, toMins) {
@@ -857,46 +1071,63 @@
         return h + 'h ' + m + 'm';
       }
 
-      function computeTaskMetrics(task) {
-        const start = task.excludeStart ? null : parseTimeValues(task.startHr, task.startMin);
-        const arrive = task.excludeArrive ? null : parseTimeValues(task.arriveHr, task.arriveMin);
-        const depart = task.excludeDepart ? null : parseTimeValues(task.departHr, task.departMin);
-        const arriveBack = task.excludeArriveBack ? null : parseTimeValues(task.arriveBackHr, task.arriveBackMin);
+      function computeTaskMetrics(task, dayTypeOverride) {
+        const mode = normalizeDayType(dayTypeOverride || state.dayType);
+        const isWeekday = mode === 'Weekday OT';
 
-        // Earliest included start boundary & latest included end boundary
-        const firstPoint = start || arrive;
-        const lastPoint = arriveBack || depart;
+        const start = isWeekday || task.excludeStart ? null : parseTime12h(task.startHr, task.startMin, task.startAmPm);
+        const arrive = task.excludeArrive ? null : parseTime12h(task.arriveHr, task.arriveMin, task.arriveAmPm);
+        const depart = task.excludeDepart ? null : parseTime12h(task.departHr, task.departMin, task.departAmPm);
+        const arriveBack = isWeekday || task.excludeArriveBack ? null : parseTime12h(task.arriveBackHr, task.arriveBackMin, task.arriveBackAmPm);
 
-        let otMins = null;
         let deductMins = 0;
         if (task.hasDeductedTime) {
-          const parsedDeduct = parseTimeValues(task.deductHr, task.deductMin);
-          if (parsedDeduct) {
-            deductMins = parsedDeduct.totalMins;
+          const parsedDeduct = parseDurationValues(task.deductHr, task.deductMin);
+          if (parsedDeduct) deductMins = parsedDeduct.totalMins;
+        }
+
+        let otMins = null;
+        if (isWeekday) {
+          if (arrive && depart) {
+            otMins = Math.max(0, diffMinutes(arrive.totalMins, depart.totalMins) - deductMins);
+          }
+        } else {
+          const firstPoint = start || arrive;
+          const lastPoint = arriveBack || depart;
+          if (firstPoint && lastPoint && firstPoint !== lastPoint) {
+            otMins = Math.max(0, diffMinutes(firstPoint.totalMins, lastPoint.totalMins) - deductMins);
           }
         }
 
-        if (firstPoint && lastPoint && firstPoint !== lastPoint) {
-          const rawOt = diffMinutes(firstPoint.totalMins, lastPoint.totalMins);
-          otMins = Math.max(0, rawOt - deductMins);
-        }
+        const workHourOverlapMins =
+          isWeekday && arrive && depart
+            ? calcWeekdayWorkHourOverlap(arrive.totalMins, depart.totalMins)
+            : 0;
 
         const onsiteMins = arrive && depart ? diffMinutes(arrive.totalMins, depart.totalMins) : null;
 
-        return { start, arrive, depart, arriveBack, deductMins, otMins, onsiteMins };
+        // Weekday OT outside 8:00 AM - 5:00 PM (minus manual deducted time)
+        const outsideWorkOtMins =
+          isWeekday && onsiteMins !== null
+            ? Math.max(0, onsiteMins - workHourOverlapMins - deductMins)
+            : otMins;
+
+        return { start, arrive, depart, arriveBack, deductMins, otMins, outsideWorkOtMins, onsiteMins, workHourOverlapMins };
       }
 
       function updateSummary() {
+        const isWeekday = state.dayType === 'Weekday OT';
         let totalOt = 0;
         let hasOt = false;
         let totalOnsite = 0;
         let hasOnsite = false;
 
-        state.tasks.forEach((task) => {
-          const m = computeTaskMetrics(task);
+        const perWorkRows = state.tasks.map((task, idx) => {
+          const m = computeTaskMetrics(task, state.dayType);
           const badge = document.querySelector('[data-task-duration="' + task.id + '"]');
           if (badge) {
-            badge.textContent = m.otMins !== null ? formatShortDuration(m.otMins) : '—';
+            const badgeMins = isWeekday ? m.outsideWorkOtMins : m.otMins;
+            badge.textContent = badgeMins !== null ? formatShortDuration(badgeMins) : '—';
           }
           if (m.otMins !== null) {
             totalOt += m.otMins;
@@ -906,31 +1137,69 @@
             totalOnsite += m.onsiteMins;
             hasOnsite = true;
           }
+          return { idx, m };
         });
 
-        el.totalDisplay.textContent = hasOt ? formatDuration(totalOt) : '—';
-        el.onsiteDisplay.textContent = hasOnsite ? formatDuration(totalOnsite) : '—';
+        if (isWeekday) {
+          el.summaryBox.innerHTML = perWorkRows
+            .map(({ idx, m }, i) => {
+              const dividerCls = i > 0 ? 'pt-3 border-t border-[#243b6b]/70' : '';
+              return `
+                <div class="flex flex-wrap items-center justify-between gap-2 ${dividerCls}">
+                  <div>
+                    <p class="text-xs font-medium uppercase tracking-wider text-blue-300/80">OT Work #${idx + 1} Duration</p>
+                    <p class="text-xl font-bold text-white mt-0.5">${m.outsideWorkOtMins !== null ? formatDuration(m.outsideWorkOtMins) : '—'}</p>
+                  </div>
+                  <div class="text-right">
+                    <p class="text-xs font-medium uppercase tracking-wider text-blue-300/80">On-Site Total</p>
+                    <p class="text-sm font-semibold text-blue-200 mt-1">${m.onsiteMins !== null ? formatDuration(m.onsiteMins) : '—'}</p>
+                  </div>
+                </div>
+              `;
+            })
+            .join('');
+        } else {
+          el.summaryBox.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p class="text-xs font-medium uppercase tracking-wider text-blue-300/80">Total Daily OT Duration</p>
+                <p class="text-xl font-bold text-white mt-0.5">${hasOt ? formatDuration(totalOt) : '—'}</p>
+              </div>
+              <div class="text-right">
+                <p class="text-xs font-medium uppercase tracking-wider text-blue-300/80">On-Site Total</p>
+                <p class="text-sm font-semibold text-blue-200 mt-1">${hasOnsite ? formatDuration(totalOnsite) : '—'}</p>
+              </div>
+            </div>
+          `;
+        }
+
         if (state.drawerOpen) scheduleLivePreview();
       }
 
       function setDayType(dayType) {
-        state.dayType = dayType;
-        if (dayType === 'Weekday') {
+        const nextType = normalizeDayType(dayType);
+        state.dayType = nextType;
+        if (nextType === 'Weekday OT') {
           el.btnWeekday.classList.add('active');
           el.btnWeekend.classList.remove('active');
+          state.tasks.forEach((t) => {
+            const valid = getSelectedCategories(t).filter((c) => WEEKDAY_CATEGORIES.includes(c));
+            t.categories = valid.length > 0 ? [valid[0]] : [];
+          });
         } else {
           el.btnWeekend.classList.add('active');
           el.btnWeekday.classList.remove('active');
         }
-        if (state.drawerOpen) scheduleLivePreview();
+        renderTasks();
       }
 
-      function renderTimeRow(task, idx, label, hrField, minField, excludeField) {
+      function renderTimeRow(task, idx, label, hrField, minField, ampmField, excludeField) {
         const isExcluded = Boolean(task[excludeField]);
         const disabledAttr = isExcluded ? 'disabled' : '';
         const dimClass = isExcluded ? 'opacity-40' : '';
+        const curAmPm = task[ampmField] === 'AM' ? 'AM' : 'PM';
         return `
-          <div class="flex items-center justify-between gap-2 pr-1.5 sm:pr-2">
+          <div class="flex items-center justify-between gap-2 pr-1">
             <label class="flex items-center gap-2 min-w-0 flex-1 cursor-pointer select-none">
               <input
                 type="checkbox"
@@ -938,27 +1207,28 @@
                 data-id="${task.id}"
                 ${isExcluded ? 'checked' : ''}
                 title="Tick to exclude ${label}"
-                aria-label="Exclude ${label} for Task ${idx + 1}"
+                aria-label="Exclude ${label} for Work ${idx + 1}"
                 class="exclude-x-box shrink-0"
               />
-              <span class="text-xs sm:text-base font-medium text-blue-50 leading-tight truncate ${isExcluded ? 'line-through text-blue-300/60' : ''}">${label}</span>
+              <span class="text-xs sm:text-sm font-medium text-blue-50 leading-tight truncate ${isExcluded ? 'line-through text-blue-300/60' : ''}">${label}</span>
             </label>
-            <div class="flex items-end gap-1.5 sm:gap-3 shrink-0 transition-opacity ${dimClass}">
-              <div class="flex items-end gap-1">
-                <span class="text-xs sm:text-sm font-medium text-blue-300 pb-0.5">Hr:</span>
-                <input type="number" min="0" max="23" placeholder="00" inputmode="numeric"
-                  data-field="${hrField}" data-id="${task.id}" data-max="23" value="${escapeHtml(task[hrField])}"
-                  aria-label="Task ${idx + 1} ${label} hour"
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0 transition-opacity ${dimClass}">
+              <div class="flex items-end gap-0.5">
+                <input type="number" min="1" max="12" placeholder="12" inputmode="numeric"
+                  data-field="${hrField}" data-id="${task.id}" data-min="1" data-max="12" value="${escapeHtml(task[hrField])}"
+                  aria-label="Work ${idx + 1} ${label} hour"
                   ${disabledAttr}
-                  class="underline-input w-9 sm:w-12 text-sm sm:text-base py-0.5" />
-              </div>
-              <div class="flex items-end gap-1">
-                <span class="text-xs sm:text-sm font-medium text-blue-300 pb-0.5">Min:</span>
+                  class="underline-input w-8 sm:w-10 text-sm sm:text-base py-0.5" />
+                <span class="text-sm sm:text-base font-bold text-blue-300 pb-0.5">:</span>
                 <input type="number" min="0" max="59" placeholder="00" inputmode="numeric"
-                  data-field="${minField}" data-id="${task.id}" data-max="59" value="${escapeHtml(task[minField])}"
-                  aria-label="Task ${idx + 1} ${label} minute"
+                  data-field="${minField}" data-id="${task.id}" data-min="0" data-max="59" value="${escapeHtml(task[minField])}"
+                  aria-label="Work ${idx + 1} ${label} minute"
                   ${disabledAttr}
-                  class="underline-input w-9 sm:w-12 text-sm sm:text-base py-0.5" />
+                  class="underline-input w-8 sm:w-10 text-sm sm:text-base py-0.5" />
+              </div>
+              <div class="flex items-center gap-1" role="group" aria-label="${label} AM or PM">
+                <button type="button" data-ampm-field="${ampmField}" data-ampm-val="AM" data-id="${task.id}" ${disabledAttr} class="ampm-btn ${curAmPm === 'AM' ? 'active' : ''}">AM</button>
+                <button type="button" data-ampm-field="${ampmField}" data-ampm-val="PM" data-id="${task.id}" ${disabledAttr} class="ampm-btn ${curAmPm === 'PM' ? 'active' : ''}">PM</button>
               </div>
             </div>
           </div>
@@ -966,6 +1236,9 @@
       }
 
       function renderTasks() {
+        const isWeekday = state.dayType === 'Weekday OT';
+        const activeCategories = isWeekday ? WEEKDAY_CATEGORIES : WEEKEND_CATEGORIES;
+
         el.tasksContainer.innerHTML = state.tasks
           .map((task, idx) => {
             const removeBtnHtml =
@@ -974,49 +1247,172 @@
                 : '';
 
             const selectedCats = getSelectedCategories(task);
-            const catButtonsHtml = TASK_CATEGORIES.map((cat) => {
-              const isActive = selectedCats.includes(cat);
-              return `<button type="button" data-cat-btn="${escapeHtml(cat)}" data-id="${task.id}" aria-pressed="${isActive ? 'true' : 'false'}" class="cat-btn ${isActive ? 'active' : ''} px-2.5 py-1 text-xs font-semibold cursor-pointer">${escapeHtml(cat)}</button>`;
-            }).join('');
+            const catButtonsHtml = activeCategories
+              .map((cat) => {
+                const isActive = selectedCats.includes(cat);
+                const displayCat = cat === 'Others' ? '+ Other' : cat;
+                return `<button type="button" data-cat-btn="${escapeHtml(cat)}" data-id="${task.id}" aria-pressed="${isActive ? 'true' : 'false'}" class="cat-btn ${isActive ? 'active' : ''} px-2.5 py-1 text-xs font-semibold cursor-pointer">${escapeHtml(displayCat)}</button>`;
+              })
+              .join('');
 
-            const otherInputHtml =
-              selectedCats.includes('Others')
-                ? `<input
-                    type="text"
-                    data-field="otherCategory"
-                    data-id="${task.id}"
-                    maxlength="40"
-                    value="${escapeHtml(task.otherCategory)}"
-                    placeholder="Specify other type..."
-                    aria-label="Work ${idx + 1} other type"
-                    class="w-full text-xs sm:text-sm font-medium text-blue-100 placeholder-blue-300/45 bg-[#0b1530] border border-blue-400/50 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-400"
-                  />`
-                : '';
+            const otherInputHtml = selectedCats.includes('Others')
+              ? `<input
+                  type="text"
+                  data-field="otherCategory"
+                  data-id="${task.id}"
+                  maxlength="40"
+                  value="${escapeHtml(task.otherCategory)}"
+                  placeholder="Specify other type..."
+                  aria-label="Work ${idx + 1} other type"
+                  class="w-full text-xs sm:text-sm font-medium text-blue-100 placeholder-blue-300/45 bg-[#0b1530] border border-blue-400/50 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-400"
+                />`
+              : '';
 
-            const selImplantDevices = Array.isArray(task.implantDevices) ? task.implantDevices : [];
-            const selImplantOptions = Array.isArray(task.implantOptions) ? task.implantOptions : [];
-            const implantSubHtml = selectedCats.includes('Implant')
-              ? `<div class="bg-[#0b1530]/90 border border-sky-400/35 rounded-xl p-2.5 space-y-2">
+            // Implant / Replacement Device Panel
+            const showDevicePanel = selectedCats.includes('Implant') || selectedCats.includes('Replacement');
+            const selDevice = String(task.implantDevice || '');
+            const selChamber = String(task.implantChamber || '');
+            const selMicra = String(task.implantMicraType || '');
+            const selOpts = Array.isArray(task.implantOptions) ? task.implantOptions : [];
+
+            const implantSubHtml = showDevicePanel
+              ? `<div class="bg-[#0b1530]/90 border border-sky-400/35 rounded-xl p-2.5 space-y-2.5">
                   <div>
-                    <p class="text-[10px] font-semibold uppercase tracking-wider text-sky-300/85 mb-1.5">Implant Type</p>
+                    <p class="text-[10px] font-semibold uppercase tracking-wider text-sky-300/85 mb-1.5">Device Type</p>
                     <div class="flex flex-wrap gap-1.5">
                       ${IMPLANT_DEVICES.map((dev) => {
-                        const active = selImplantDevices.includes(dev);
-                        return `<button type="button" data-implant-dev="${escapeHtml(dev)}" data-id="${task.id}" aria-pressed="${active ? 'true' : 'false'}" class="sub-cat-btn ${active ? 'active' : ''} px-2 py-0.5 text-[11px] font-semibold cursor-pointer">${escapeHtml(dev)}</button>`;
+                        const active = selDevice === dev;
+                        const label = dev === 'Other' ? '+ Other' : dev;
+                        return `<button type="button" data-implant-dev="${escapeHtml(dev)}" data-id="${task.id}" aria-pressed="${active ? 'true' : 'false'}" class="sub-cat-btn ${active ? 'active' : ''} px-2.5 py-0.5 text-[11px] font-semibold cursor-pointer">${escapeHtml(label)}</button>`;
                       }).join('')}
                     </div>
                   </div>
+                  ${selDevice === 'Other' ? `
+                  <input
+                    type="text"
+                    data-field="implantOtherDevice"
+                    data-id="${task.id}"
+                    maxlength="50"
+                    value="${escapeHtml(task.implantOtherDevice)}"
+                    placeholder="Type device name..."
+                    aria-label="Custom device name"
+                    class="w-full text-xs text-blue-100 placeholder-blue-300/45 bg-[#071026] border border-sky-400/45 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-sky-400"
+                  />` : ''}
+                  ${CHAMBER_DEVICES.includes(selDevice) ? `
                   <div>
-                    <p class="text-[10px] font-semibold uppercase tracking-wider text-sky-300/75 mb-1.5">Optional</p>
+                    <p class="text-[10px] font-semibold uppercase tracking-wider text-sky-300/85 mb-1.5">Chamber (${escapeHtml(selDevice)})</p>
+                    <div class="flex flex-wrap gap-1.5">
+                      ${IMPLANT_CHAMBERS.map((ch) => {
+                        const active = selChamber === ch;
+                        return `<button type="button" data-implant-chamber="${escapeHtml(ch)}" data-id="${task.id}" aria-pressed="${active ? 'true' : 'false'}" class="sub-cat-btn ${active ? 'active' : ''} px-2.5 py-0.5 text-[11px] font-semibold cursor-pointer">${escapeHtml(ch)}</button>`;
+                      }).join('')}
+                    </div>
+                  </div>` : ''}
+                  ${selDevice === 'Micra' ? `
+                  <div>
+                    <p class="text-[10px] font-semibold uppercase tracking-wider text-sky-300/85 mb-1.5">Micra Type</p>
+                    <div class="flex flex-wrap gap-1.5">
+                      ${MICRA_TYPES.map((mt) => {
+                        const active = selMicra === mt;
+                        return `<button type="button" data-implant-micra="${escapeHtml(mt)}" data-id="${task.id}" aria-pressed="${active ? 'true' : 'false'}" class="sub-cat-btn ${active ? 'active' : ''} px-2.5 py-0.5 text-[11px] font-semibold cursor-pointer">${escapeHtml(mt)}</button>`;
+                      }).join('')}
+                    </div>
+                  </div>` : ''}
+                  ${selDevice ? `
+                  <div class="space-y-1.5">
+                    <button type="button" data-toggle-implant-model="${task.id}" class="sub-cat-btn ${task.showImplantModel ? 'active' : ''} px-2.5 py-0.5 text-[11px] font-semibold cursor-pointer">
+                      + Model (optional)
+                    </button>
+                    ${task.showImplantModel ? `
+                    <input
+                      type="text"
+                      data-field="implantModel"
+                      data-id="${task.id}"
+                      maxlength="60"
+                      value="${escapeHtml(task.implantModel)}"
+                      placeholder="Enter device model (optional)..."
+                      aria-label="Device model"
+                      class="w-full text-xs text-blue-100 placeholder-blue-300/45 bg-[#071026] border border-sky-400/45 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-sky-400"
+                    />` : ''}
+                  </div>` : ''}
+                  <div>
+                    <p class="text-[10px] font-semibold uppercase tracking-wider text-sky-300/75 mb-1.5">Optional Pacing</p>
                     <div class="flex flex-wrap gap-1.5">
                       ${IMPLANT_OPTIONS.map((opt) => {
-                        const active = selImplantOptions.includes(opt);
+                        const active = selOpts.includes(opt);
                         return `<button type="button" data-implant-opt="${escapeHtml(opt)}" data-id="${task.id}" aria-pressed="${active ? 'true' : 'false'}" class="sub-cat-btn ${active ? 'active' : ''} px-2 py-0.5 text-[11px] font-semibold cursor-pointer">${escapeHtml(opt)}</button>`;
                       }).join('')}
                     </div>
                   </div>
                 </div>`
               : '';
+
+            // Revise Panel (Pocket / Lead)
+            const leadsState = task.reviseLeads || {};
+            const leadNotes = task.reviseLeadNotes || {};
+            const reviseSubHtml = selectedCats.includes('Revise')
+              ? `<div class="bg-[#0b1530]/90 border border-indigo-400/35 rounded-xl p-2.5 space-y-2.5">
+                  <div>
+                    <p class="text-[10px] font-semibold uppercase tracking-wider text-indigo-300/90 mb-1.5">Revise Category</p>
+                    <div class="flex flex-wrap gap-1.5">
+                      ${['Pocket', 'Lead'].map((rt) => {
+                        const active = task.reviseType === rt;
+                        return `<button type="button" data-revise-type="${rt}" data-id="${task.id}" aria-pressed="${active ? 'true' : 'false'}" class="sub-cat-btn ${active ? 'active' : ''} px-3 py-0.5 text-[11px] font-semibold cursor-pointer">${rt}</button>`;
+                      }).join('')}
+                    </div>
+                  </div>
+                  ${task.reviseType === 'Pocket' ? `
+                  <div class="space-y-1.5">
+                    <button type="button" data-toggle-revise-model="${task.id}" class="sub-cat-btn ${task.showReviseModel ? 'active' : ''} px-2.5 py-0.5 text-[11px] font-semibold cursor-pointer">
+                      + Model (optional)
+                    </button>
+                    ${task.showReviseModel ? `
+                    <input
+                      type="text"
+                      data-field="reviseModel"
+                      data-id="${task.id}"
+                      maxlength="60"
+                      value="${escapeHtml(task.reviseModel)}"
+                      placeholder="Enter model (optional)..."
+                      aria-label="Pocket revise model"
+                      class="w-full text-xs text-blue-100 placeholder-blue-300/45 bg-[#071026] border border-indigo-400/45 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-400"
+                    />` : ''}
+                  </div>` : ''}
+                  ${task.reviseType === 'Lead' ? `
+                  <div class="space-y-2">
+                    <div class="flex flex-wrap gap-1.5">
+                      ${REVISE_LEADS.map((l) => {
+                        const active = Boolean(leadsState[l.key]);
+                        return `<button type="button" data-revise-lead="${l.key}" data-id="${task.id}" aria-pressed="${active ? 'true' : 'false'}" class="sub-cat-btn ${active ? 'active' : ''} px-2.5 py-0.5 text-[11px] font-semibold cursor-pointer">+ ${l.label}</button>`;
+                      }).join('')}
+                    </div>
+                    ${REVISE_LEADS.filter((l) => leadsState[l.key]).map((l) => `
+                      <input
+                        type="text"
+                        data-lead-note="${l.key}"
+                        data-id="${task.id}"
+                        maxlength="60"
+                        value="${escapeHtml(leadNotes[l.key] || '')}"
+                        placeholder="${l.label} details (optional)..."
+                        aria-label="${l.label} details"
+                        class="w-full text-xs text-blue-100 placeholder-blue-300/45 bg-[#071026] border border-indigo-400/45 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-400"
+                      />
+                    `).join('')}
+                  </div>` : ''}
+                </div>`
+              : '';
+
+            const timingRowsHtml = isWeekday
+              ? `
+                ${renderTimeRow(task, idx, 'Start Site Time', 'arriveHr', 'arriveMin', 'arriveAmPm', 'excludeArrive')}
+                ${renderTimeRow(task, idx, 'Finish Site Time', 'departHr', 'departMin', 'departAmPm', 'excludeDepart')}
+              `
+              : `
+                ${renderTimeRow(task, idx, 'Travel Start Time', 'startHr', 'startMin', 'startAmPm', 'excludeStart')}
+                ${renderTimeRow(task, idx, 'Start Site Time', 'arriveHr', 'arriveMin', 'arriveAmPm', 'excludeArrive')}
+                ${renderTimeRow(task, idx, 'Finish Site Time', 'departHr', 'departMin', 'departAmPm', 'excludeDepart')}
+                ${renderTimeRow(task, idx, 'Travel End Time', 'arriveBackHr', 'arriveBackMin', 'arriveBackAmPm', 'excludeArriveBack')}
+              `;
 
             return `
               <div class="task-card p-4 sm:p-5 space-y-4 overflow-visible" data-task-id="${task.id}">
@@ -1040,16 +1436,18 @@
                     </div>
                   </div>
 
-                  <!-- Multi-Select Category Boxes ABOVE Hospital Name -->
+                  <!-- Category Select Boxes ABOVE Hospital Name -->
                   <div class="space-y-2">
+                    <span class="block text-[11px] font-medium text-blue-300/75">${isWeekday ? 'Select work type' : 'Select work type(s)'}</span>
                     <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Work ${idx + 1} type">
                       ${catButtonsHtml}
                     </div>
                     ${implantSubHtml}
+                    ${reviseSubHtml}
                     ${otherInputHtml}
                   </div>
 
-                  <!-- Searchable & Scrollable Hospital Name Combobox (allows custom text freely) -->
+                  <!-- Searchable & Scrollable Hospital Name Combobox -->
                   <div class="relative" data-hospital-box="${task.id}">
                     <input
                       type="text"
@@ -1080,14 +1478,11 @@
                 </div>
 
                 <div class="space-y-3 pt-1">
-                  <p class="text-[11px] font-medium text-blue-300/75">Tick box on left to exclude a timing</p>
-                  ${renderTimeRow(task, idx, 'Travel Start Time', 'startHr', 'startMin', 'excludeStart')}
-                  ${renderTimeRow(task, idx, 'Arrive at Site', 'arriveHr', 'arriveMin', 'excludeArrive')}
-                  ${renderTimeRow(task, idx, 'Depart Site', 'departHr', 'departMin', 'excludeDepart')}
-                  ${renderTimeRow(task, idx, 'Travel End Time', 'arriveBackHr', 'arriveBackMin', 'excludeArriveBack')}
+                  <p class="text-[11px] font-medium text-blue-300/75">Tick box on left (✕) to exclude a timing</p>
+                  ${timingRowsHtml}
                 </div>
 
-                <!-- Optional Deducted Time (right before Discussion / Description) -->
+                <!-- Optional Deducted Time (remains Hr / Min duration) -->
                 <div class="pt-1 border-t border-[#243b6b]/70">
                   <div class="flex flex-wrap items-center justify-between gap-2 pr-1.5 sm:pr-2 pt-2">
                     <label class="inline-flex items-center gap-2 cursor-pointer select-none">
@@ -1096,7 +1491,7 @@
                         data-field="hasDeductedTime"
                         data-id="${task.id}"
                         ${task.hasDeductedTime ? 'checked' : ''}
-                        aria-label="Enable deducted time for Task ${idx + 1}"
+                        aria-label="Enable deducted time for Work ${idx + 1}"
                         class="w-4 h-4 rounded border-blue-400/60 bg-[#0b1530] text-blue-500 focus:ring-blue-400 cursor-pointer shrink-0"
                       />
                       <span class="text-xs sm:text-sm font-medium text-blue-200">Deducted time</span>
@@ -1106,15 +1501,15 @@
                         <div class="flex items-end gap-1">
                           <span class="text-xs sm:text-sm font-medium text-blue-300 pb-0.5">Hr:</span>
                           <input type="number" min="0" max="23" placeholder="00" inputmode="numeric"
-                            data-field="deductHr" data-id="${task.id}" data-max="23" value="${escapeHtml(task.deductHr)}"
-                            aria-label="Task ${idx + 1} deducted hour"
+                            data-field="deductHr" data-id="${task.id}" data-min="0" data-max="23" value="${escapeHtml(task.deductHr)}"
+                            aria-label="Work ${idx + 1} deducted hour"
                             class="underline-input w-9 sm:w-12 text-sm sm:text-base py-0.5" />
                         </div>
                         <div class="flex items-end gap-1">
                           <span class="text-xs sm:text-sm font-medium text-blue-300 pb-0.5">Min:</span>
                           <input type="number" min="0" max="59" placeholder="00" inputmode="numeric"
-                            data-field="deductMin" data-id="${task.id}" data-max="59" value="${escapeHtml(task.deductMin)}"
-                            aria-label="Task ${idx + 1} deducted minute"
+                            data-field="deductMin" data-id="${task.id}" data-min="0" data-max="59" value="${escapeHtml(task.deductMin)}"
+                            aria-label="Work ${idx + 1} deducted minute"
                             class="underline-input w-9 sm:w-12 text-sm sm:text-base py-0.5" />
                         </div>
                       </div>
@@ -1130,7 +1525,7 @@
                     data-id="${task.id}"
                     maxlength="240"
                     placeholder="Discussion / description (optional)"
-                    aria-label="Task ${idx + 1} discussion or description"
+                    aria-label="Work ${idx + 1} discussion or description"
                     class="w-full text-xs sm:text-sm text-blue-100 placeholder-blue-300/45 bg-[#0b1530] border border-[#2d4882] rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400 resize-none"
                   >${escapeHtml(task.description)}</textarea>
                 </div>
@@ -1169,10 +1564,11 @@
         el.btnClearLog.classList.remove('hidden');
         el.historyList.innerHTML = sortedRecords
           .map((rec) => {
-            const badgeCls =
-              rec.dayType === 'Weekend'
-                ? 'bg-amber-500/20 text-amber-200 border-amber-400/40'
-                : 'bg-blue-500/20 text-blue-200 border-blue-400/40';
+            const normType = normalizeDayType(rec.dayType);
+            const isWeekend = normType === 'Weekend Duty';
+            const badgeCls = isWeekend
+              ? 'bg-amber-500/20 text-amber-200 border-amber-400/40'
+              : 'bg-blue-500/20 text-blue-200 border-blue-400/40';
 
             const tasksHtml = (rec.tasks || [])
               .map((t, i) => {
@@ -1181,9 +1577,9 @@
                 const departStr = t.excludeDepart ? 'Excluded' : (t.depart || '—');
                 const endStr = t.excludeArriveBack ? 'Excluded' : (t.arriveBack || '—');
                 const titleStr = t.displayTitle || getTaskDisplayTitle(t, i);
-                const implantStr = t.implantDetail || getImplantDetailLabel(t);
-                const implantHtml = implantStr
-                  ? `<div class="text-[11px] text-sky-300 font-semibold mt-0.5">${escapeHtml(implantStr)}</div>`
+                const detailStr = t.workDetail || t.implantDetail || getWorkDetailLabel(t);
+                const detailHtml = detailStr
+                  ? `<div class="text-[11px] text-sky-300 font-semibold mt-0.5">${escapeHtml(detailStr)}</div>`
                   : '';
                 const descHtml = t.description && t.description.trim()
                   ? `<div class="text-[11px] text-blue-200/80 italic mt-0.5">${escapeHtml(t.description.trim())}</div>`
@@ -1191,14 +1587,17 @@
                 const deductHtml = t.hasDeductedTime
                   ? `<div class="text-[11px] text-rose-400 font-semibold mt-0.5">deducted time (${formatShortDuration(t.deductMins || 0)})</div>`
                   : '';
+
+                const timingSummary = isWeekend
+                  ? `Travel Start: ${escapeHtml(startStr)} · Start Site: ${escapeHtml(arriveStr)} · Finish Site: ${escapeHtml(departStr)} · Travel End: ${escapeHtml(endStr)}`
+                  : `Start Site: ${escapeHtml(arriveStr)} · Finish Site: ${escapeHtml(departStr)}`;
+
                 return `
                   <div class="text-xs text-blue-200/85 mt-1.5 pl-2 border-l-2 border-blue-500/40">
                     <span class="font-semibold text-white">${escapeHtml(titleStr)}</span>
                     <span class="text-blue-300 ml-1">(${formatShortDuration(t.otMins)})</span>
-                    ${implantHtml}
-                    <div class="text-[11px] text-blue-300/75">
-                      Travel Start: ${escapeHtml(startStr)} · Arrive: ${escapeHtml(arriveStr)} · Depart: ${escapeHtml(departStr)} · Travel End: ${escapeHtml(endStr)}
-                    </div>
+                    ${detailHtml}
+                    <div class="text-[11px] text-blue-300/75">${timingSummary}</div>
                     ${descHtml}
                     ${deductHtml}
                   </div>
@@ -1211,7 +1610,7 @@
                 <div class="min-w-0 flex-1">
                   <div class="flex flex-wrap items-center gap-2">
                     <span class="text-sm font-semibold text-white">${escapeHtml(rec.date)}</span>
-                    <span class="text-xs font-medium px-2 py-0.5 rounded-md border ${badgeCls}">${escapeHtml(rec.dayType)}</span>
+                    <span class="text-xs font-medium px-2 py-0.5 rounded-md border ${badgeCls}">${escapeHtml(normType)}</span>
                     <span class="text-xs font-bold text-emerald-400">${formatShortDuration(rec.totalOtMins)}</span>
                   </div>
                   ${tasksHtml}
@@ -1232,17 +1631,6 @@
         if (state.drawerOpen) scheduleLivePreview();
       }
 
-      function truncateText(ctx, text, maxWidth) {
-        const str = String(text || '');
-        if (ctx.measureText(str).width <= maxWidth) return str;
-        let trimmed = str;
-        while (trimmed.length > 0 && ctx.measureText(trimmed + '…').width > maxWidth) {
-          trimmed = trimmed.slice(0, -1);
-        }
-        return trimmed + '…';
-      }
-
-      // Word + character-safe text wrapping so long Hospital/Work names & descriptions wrap cleanly to line 2, 3, ...
       function wrapTextLines(ctx, text, maxWidth) {
         const raw = String(text || '').trim();
         if (!raw) return [];
@@ -1270,22 +1658,14 @@
 
           words.forEach((word) => {
             if (!current) {
-              if (ctx.measureText(word).width <= maxWidth) {
-                current = word;
-              } else {
-                current = pushBrokenWord(word);
-              }
+              current = ctx.measureText(word).width <= maxWidth ? word : pushBrokenWord(word);
             } else {
               const candidate = current + ' ' + word;
               if (ctx.measureText(candidate).width <= maxWidth) {
                 current = candidate;
               } else {
                 lines.push(current);
-                if (ctx.measureText(word).width <= maxWidth) {
-                  current = word;
-                } else {
-                  current = pushBrokenWord(word);
-                }
+                current = ctx.measureText(word).width <= maxWidth ? word : pushBrokenWord(word);
               }
             }
           });
@@ -1296,96 +1676,155 @@
         return lines;
       }
 
-      function collectAllExportRows() {
-        const rows = [];
+      function collectUnifiedExportGroups() {
+        const weekdayRows = [];
+        const weekendRows = [];
         let sourceLabel = 'Saved OT Log';
+
+        const pushTask = (dateStr, rawDayType, t, idx) => {
+          const dayType = normalizeDayType(rawDayType);
+          const isWeekday = dayType === 'Weekday OT';
+          let otMins = null;
+          if (isWeekday && typeof t.outsideWorkOtMins === 'number') {
+            otMins = t.outsideWorkOtMins;
+          } else if (typeof t.otMins === 'number') {
+            otMins = t.otMins;
+          }
+          const workDetail = String(t.workDetail || t.implantDetail || getWorkDetailLabel(t) || '').trim();
+          const description = String(t.description || '').trim();
+          const deductText = t.hasDeductedTime
+            ? ('deducted time (' + formatShortDuration(t.deductMins || 0) + ')')
+            : '';
+          const row = {
+            date: dateStr || '—',
+            dayType,
+            name: t.displayTitle || getTaskDisplayTitle(t, idx),
+            workDetail,
+            overlapText: '',
+            description,
+            deductText,
+            travelStart: isWeekday ? '—' : (t.excludeStart ? 'Excluded' : (t.start || '—')),
+            startSite: t.excludeArrive ? 'Excluded' : (t.arrive || '—'),
+            finishSite: t.excludeDepart ? 'Excluded' : (t.depart || '—'),
+            travelEnd: isWeekday ? '—' : (t.excludeArriveBack ? 'Excluded' : (t.arriveBack || '—')),
+            otMins,
+            otText: otMins !== null ? formatShortDuration(otMins) : '—'
+          };
+
+          if (isWeekday) weekdayRows.push(row);
+          else weekendRows.push(row);
+        };
 
         if (state.records.length > 0) {
           const orderedRecords = sortRecordsChronologically(state.records);
           orderedRecords.forEach((rec) => {
-            (rec.tasks || []).forEach((t, idx) => {
-              rows.push({
-                date: rec.date || '—',
-                dayType: rec.dayType === 'Weekend' ? 'Weekend' : 'Weekday',
-                name: t.displayTitle || getTaskDisplayTitle(t, idx),
-                implantDetail: String(t.implantDetail || getImplantDetailLabel(t) || '').trim(),
-                description: String(t.description || '').trim(),
-                deductText: t.hasDeductedTime ? ('deducted time (' + formatShortDuration(t.deductMins || 0) + ')') : '',
-                start: t.excludeStart ? 'Excluded' : (t.start || '—'),
-                arrive: t.excludeArrive ? 'Excluded' : (t.arrive || '—'),
-                depart: t.excludeDepart ? 'Excluded' : (t.depart || '—'),
-                arriveBack: t.excludeArriveBack ? 'Excluded' : (t.arriveBack || '—'),
-                otMins: typeof t.otMins === 'number' ? t.otMins : null
-              });
-            });
+            (rec.tasks || []).forEach((t, idx) => pushTask(rec.date, rec.dayType, t, idx));
           });
         } else {
           sourceLabel = 'Current Draft';
           const dateStr = el.date.value || state.date;
           state.tasks.forEach((task, idx) => {
-            const m = computeTaskMetrics(task);
-            rows.push({
-              date: dateStr,
-              dayType: state.dayType === 'Weekend' ? 'Weekend' : 'Weekday',
-              name: getTaskDisplayTitle(task, idx),
-              implantDetail: getImplantDetailLabel(task),
-              description: String(task.description || '').trim(),
-              deductText: task.hasDeductedTime ? ('deducted time (' + formatShortDuration(m.deductMins || 0) + ')') : '',
-              start: task.excludeStart ? 'Excluded' : (m.start ? m.start.formatted : '—'),
-              arrive: task.excludeArrive ? 'Excluded' : (m.arrive ? m.arrive.formatted : '—'),
-              depart: task.excludeDepart ? 'Excluded' : (m.depart ? m.depart.formatted : '—'),
-              arriveBack: task.excludeArriveBack ? 'Excluded' : (m.arriveBack ? m.arriveBack.formatted : '—'),
-              otMins: m.otMins
-            });
+            const m = computeTaskMetrics(task, state.dayType);
+            pushTask(dateStr, state.dayType, {
+              ...task,
+              start: m.start ? m.start.formatted : '',
+              arrive: m.arrive ? m.arrive.formatted : '',
+              depart: m.depart ? m.depart.formatted : '',
+              arriveBack: m.arriveBack ? m.arriveBack.formatted : '',
+              deductMins: m.deductMins || 0,
+              workHourOverlapMins: m.workHourOverlapMins || 0,
+              outsideWorkOtMins: m.outsideWorkOtMins,
+              otMins: state.dayType === 'Weekday OT' ? m.outsideWorkOtMins : m.otMins,
+              displayTitle: getTaskDisplayTitle(task, idx),
+              workDetail: getWorkDetailLabel(task)
+            }, idx);
           });
         }
 
-        // Separate into Weekday group and Weekend group (both chronologically past -> latest)
-        const weekdayRows = rows.filter((r) => r.dayType === 'Weekday');
-        const weekendRows = rows.filter((r) => r.dayType === 'Weekend');
+        weekdayRows.forEach((r, i) => { r.num = String(i + 1); });
+        weekendRows.forEach((r, i) => { r.num = String(i + 1); });
 
-        weekdayRows.forEach((r, i) => {
-          r.num = String(i + 1);
-          r.otText = r.otMins !== null ? formatShortDuration(r.otMins) : '—';
-        });
-        weekendRows.forEach((r, i) => {
-          r.num = String(i + 1);
-          r.otText = r.otMins !== null ? formatShortDuration(r.otMins) : '—';
-        });
-
-        // Ordered list of active groups only (omit whichever group has 0 rows)
         const groups = [];
         if (weekdayRows.length > 0) {
-          const mins = weekdayRows.reduce((s, r) => s + (r.otMins || 0), 0);
-          const hasOt = weekdayRows.some((r) => r.otMins !== null);
-          groups.push({ type: 'Weekday', rows: weekdayRows, totalMins: mins, hasOt });
+          groups.push({
+            type: 'Weekday OT',
+            rows: weekdayRows,
+            totalMins: weekdayRows.reduce((s, r) => s + (r.otMins || 0), 0),
+            hasOt: weekdayRows.some((r) => r.otMins !== null)
+          });
         }
         if (weekendRows.length > 0) {
-          const mins = weekendRows.reduce((s, r) => s + (r.otMins || 0), 0);
-          const hasOt = weekendRows.some((r) => r.otMins !== null);
-          groups.push({ type: 'Weekend', rows: weekendRows, totalMins: mins, hasOt });
+          groups.push({
+            type: 'Weekend Duty',
+            rows: weekendRows,
+            totalMins: weekendRows.reduce((s, r) => s + (r.otMins || 0), 0),
+            hasOt: weekendRows.some((r) => r.otMins !== null)
+          });
         }
 
-        const orderedRows = [...weekdayRows, ...weekendRows];
-        return { rows: orderedRows, groups, sourceLabel };
+        return { rows: [...weekdayRows, ...weekendRows], groups, sourceLabel };
       }
 
-      // High-DPI (2x Retina) crisp preview & export with shorter Hospital/Work column and larger text
-      function buildPageCanvas(pageItems, pageIndex, totalPages, meta) {
+      // Draw centered user name in top banner
+      function drawTopBanner(ctx, W, headerBannerH, subtitle, pageIndex, totalPages, dateRange) {
+        ctx.fillStyle = '#0f1d3d';
+        ctx.fillRect(0, 0, W, headerBannerH);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 48px Inter, Arial, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('OT Work Record', 44, 74);
+
+        ctx.fillStyle = '#93c5fd';
+        ctx.font = '600 24px Inter, Arial, sans-serif';
+        ctx.fillText(subtitle, 44, 116);
+
+        const userLabel = getUserFullDisplayName();
+        if (userLabel) {
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#e0f2fe';
+          ctx.font = 'bold 28px Inter, Arial, sans-serif';
+          ctx.fillText(userLabel, W / 2, 92);
+        }
+
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 30px Inter, Arial, sans-serif';
+        ctx.fillText('Page ' + (pageIndex + 1) + ' of ' + totalPages, W - 44, 74);
+
+        ctx.fillStyle = '#bfdbfe';
+        ctx.font = '600 23px Inter, Arial, sans-serif';
+        ctx.fillText(dateRange, W - 44, 116);
+        ctx.textAlign = 'left';
+      }
+
+      // Unified 2x Retina table supporting both Weekday OT and Weekend Duty on the same page (focusing on Net OT Duration)
+      function buildUnifiedPageCanvas(pageItems, pageIndex, totalPages, meta) {
         const SCALE = 2;
-        const W = 1440;
+        const W = 1520;
         const headerBannerH = 156;
         const tableHeaderH = 72;
         const groupBarH = 58;
         const minRowH = 82;
         const footerH = 128;
-        const hospitalColWidth = 274;
-        const hospitalMaxTextW = hospitalColWidth - 26;
         const titleLineH = 30;
         const subLineH = 26;
         const cellPadY = 20;
 
-        // Pre-measure wrapped lines for every row so row height & canvas height fit all lines cleanly
+        const tableX = 44;
+        const tableW = W - 88; // 1432
+        const cols = [
+          { label: '#', width: 52, align: 'center' },
+          { label: 'Date', width: 158, align: 'center' },
+          { label: 'Hospital / Work', width: 320, align: 'left' },
+          { label: 'Travel Start', width: 164, align: 'center' },
+          { label: 'Start Site', width: 164, align: 'center' },
+          { label: 'Finish Site', width: 164, align: 'center' },
+          { label: 'Travel End', width: 164, align: 'center' },
+          { label: 'Net OT Duration', width: 246, align: 'right' }
+        ];
+
+        const hospitalMaxW = cols[2].width - 26;
         const measureCanvas = document.createElement('canvas');
         const mCtx = measureCanvas.getContext('2d');
         const rowLayouts = new Map();
@@ -1395,36 +1834,34 @@
           const row = item.row;
 
           mCtx.font = 'bold 24px Inter, Arial, sans-serif';
-          const titleLines = wrapTextLines(mCtx, row.name, hospitalMaxTextW);
+          const titleLines = wrapTextLines(mCtx, row.name, hospitalMaxW);
 
           mCtx.font = '600 20px Inter, Arial, sans-serif';
-          const implantLines = row.implantDetail && row.implantDetail.trim()
-            ? wrapTextLines(mCtx, row.implantDetail, hospitalMaxTextW)
-            : [];
+          const detailLines = row.workDetail ? wrapTextLines(mCtx, row.workDetail, hospitalMaxW) : [];
 
-          mCtx.font = '500 20px Inter, Arial, sans-serif';
-          const descLines = row.description && row.description.trim()
-            ? wrapTextLines(mCtx, row.description, hospitalMaxTextW)
-            : [];
+          mCtx.font = '600 19px Inter, Arial, sans-serif';
+          const overlapLines = row.overlapText ? wrapTextLines(mCtx, row.overlapText, hospitalMaxW) : [];
 
-          mCtx.font = '600 20px Inter, Arial, sans-serif';
-          const deductLines = row.deductText
-            ? wrapTextLines(mCtx, row.deductText, hospitalMaxTextW)
-            : [];
+          mCtx.font = '500 19px Inter, Arial, sans-serif';
+          const descLines = row.description ? wrapTextLines(mCtx, row.description, hospitalMaxW) : [];
+
+          mCtx.font = '600 19px Inter, Arial, sans-serif';
+          const deductLines = row.deductText ? wrapTextLines(mCtx, row.deductText, hospitalMaxW) : [];
 
           let contentH = Math.max(1, titleLines.length) * titleLineH;
-          if (implantLines.length > 0) contentH += 6 + implantLines.length * subLineH;
+          if (detailLines.length > 0) contentH += 6 + detailLines.length * subLineH;
+          if (overlapLines.length > 0) contentH += 6 + overlapLines.length * subLineH;
           if (descLines.length > 0) contentH += 6 + descLines.length * subLineH;
           if (deductLines.length > 0) contentH += 6 + deductLines.length * subLineH;
 
-          const computedH = Math.max(minRowH, contentH + cellPadY * 2);
-          rowLayouts.set(row, { titleLines, implantLines, descLines, deductLines, contentH, rowH: computedH });
+          const rowH = Math.max(minRowH, contentH + cellPadY * 2);
+          rowLayouts.set(row, { titleLines, detailLines, overlapLines, descLines, deductLines, contentH, rowH });
         });
 
         const bodyH = pageItems.reduce((h, item) => {
           if (item.kind === 'group') return h + groupBarH;
-          const layout = rowLayouts.get(item.row);
-          return h + (layout ? layout.rowH : minRowH);
+          const l = rowLayouts.get(item.row);
+          return h + (l ? l.rowH : minRowH);
         }, 0);
         const H = headerBannerH + 34 + tableHeaderH + bodyH + footerH + 36;
 
@@ -1438,53 +1875,22 @@
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, W, H);
 
-        // Dark blue top banner
-        ctx.fillStyle = '#0f1d3d';
-        ctx.fillRect(0, 0, W, headerBannerH);
-
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 50px Inter, Arial, sans-serif';
-        ctx.fillText('OT Work Record', 44, 76);
-
-        ctx.fillStyle = '#93c5fd';
-        ctx.font = '600 26px Inter, Arial, sans-serif';
-        ctx.fillText(
+        drawTopBanner(
+          ctx,
+          W,
+          headerBannerH,
           meta.sourceLabel + '  ·  ' + meta.totalWorks + (meta.totalWorks === 1 ? ' work total' : ' works total'),
-          44,
-          120
+          pageIndex,
+          totalPages,
+          meta.dateRange
         );
 
-        ctx.textAlign = 'right';
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 32px Inter, Arial, sans-serif';
-        ctx.fillText('Page ' + (pageIndex + 1) + ' of ' + totalPages, W - 44, 74);
-
-        ctx.fillStyle = '#bfdbfe';
-        ctx.font = '600 25px Inter, Arial, sans-serif';
-        ctx.fillText(meta.dateRange, W - 44, 118);
-        ctx.textAlign = 'left';
-
-        const tableX = 44;
         const tableY = headerBannerH + 32;
-        const tableW = W - 88; // 1352
-
-        const cols = [
-          { label: '#', width: 54, align: 'center' },
-          { label: 'Date', width: 168, align: 'center' },
-          { label: 'Hospital / Work', width: 274, align: 'left' },
-          { label: 'Travel Start', width: 156, align: 'center' },
-          { label: 'Arrive Site', width: 156, align: 'center' },
-          { label: 'Depart Site', width: 156, align: 'center' },
-          { label: 'Travel End', width: 156, align: 'center' },
-          { label: 'Net OT Duration', width: 232, align: 'right' }
-        ];
-
-        // Table Header
         ctx.fillStyle = '#172e63';
         ctx.fillRect(tableX, tableY, tableW, tableHeaderH);
 
         ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 23px Inter, Arial, sans-serif';
+        ctx.font = 'bold 22px Inter, Arial, sans-serif';
         let cx = tableX;
         cols.forEach((col) => {
           if (col.align === 'center') {
@@ -1501,14 +1907,13 @@
         });
         ctx.textAlign = 'left';
 
-        // Draw Group Headers & Data Rows
         let cursorY = tableY + tableHeaderH;
         let rowStripe = 0;
         const dataRowBands = [];
 
         pageItems.forEach((item) => {
           if (item.kind === 'group') {
-            const isWeekend = item.type === 'Weekend';
+            const isWeekend = item.type === 'Weekend Duty';
             ctx.fillStyle = isWeekend ? '#fef3c7' : '#dbeafe';
             ctx.fillRect(tableX, cursorY, tableW, groupBarH);
 
@@ -1516,7 +1921,7 @@
             ctx.fillRect(tableX, cursorY, 8, groupBarH);
 
             ctx.fillStyle = isWeekend ? '#92400e' : '#1e3a8a';
-            ctx.font = 'bold 24px Inter, Arial, sans-serif';
+            ctx.font = 'bold 23px Inter, Arial, sans-serif';
             const titleText =
               item.type.toUpperCase() +
               (item.continued ? ' (CONTINUED)' : '') +
@@ -1526,9 +1931,12 @@
             ctx.fillText(titleText, tableX + 22, cursorY + 38);
 
             ctx.textAlign = 'right';
-            ctx.font = 'bold 23px Inter, Arial, sans-serif';
-            const subLabel = item.type + ' Subtotal: ' + (item.groupHasOt ? formatShortDuration(item.groupMins) : '—');
-            ctx.fillText(subLabel, tableX + tableW - 18, cursorY + 38);
+            ctx.font = 'bold 22px Inter, Arial, sans-serif';
+            ctx.fillText(
+              item.type + ' Subtotal: ' + (item.groupHasOt ? formatShortDuration(item.groupMins) : '—'),
+              tableX + tableW - 18,
+              cursorY + 38
+            );
             ctx.textAlign = 'left';
 
             ctx.strokeStyle = '#94a3b8';
@@ -1546,6 +1954,8 @@
           const row = item.row;
           const layout = rowLayouts.get(row) || {
             titleLines: [row.name],
+            detailLines: [],
+            overlapLines: [],
             descLines: [],
             deductLines: [],
             contentH: titleLineH,
@@ -1570,16 +1980,16 @@
             row.num,
             row.date,
             row.name,
-            row.start,
-            row.arrive,
-            row.depart,
-            row.arriveBack,
+            row.travelStart,
+            row.startSite,
+            row.finishSite,
+            row.travelEnd,
             row.otText
           ];
 
           const textCenterY = ry + Math.round(curRowH / 2) + 9;
-
           let x = tableX;
+
           cols.forEach((col, cIdx) => {
             const val = vals[cIdx];
             if (cIdx === 2) {
@@ -1593,11 +2003,21 @@
                 ctx.fillText(line, x + 14, lineY - 6);
               });
 
-              if (layout.implantLines && layout.implantLines.length > 0) {
+              if (layout.detailLines.length > 0) {
                 lineY += 6;
                 ctx.fillStyle = '#1d4ed8';
                 ctx.font = '600 20px Inter, Arial, sans-serif';
-                layout.implantLines.forEach((line) => {
+                layout.detailLines.forEach((line) => {
+                  lineY += subLineH;
+                  ctx.fillText(line, x + 14, lineY - 5);
+                });
+              }
+
+              if (layout.overlapLines.length > 0) {
+                lineY += 6;
+                ctx.fillStyle = '#b45309';
+                ctx.font = '600 19px Inter, Arial, sans-serif';
+                layout.overlapLines.forEach((line) => {
                   lineY += subLineH;
                   ctx.fillText(line, x + 14, lineY - 5);
                 });
@@ -1606,7 +2026,7 @@
               if (layout.descLines.length > 0) {
                 lineY += 6;
                 ctx.fillStyle = '#475569';
-                ctx.font = '500 20px Inter, Arial, sans-serif';
+                ctx.font = '500 19px Inter, Arial, sans-serif';
                 layout.descLines.forEach((line) => {
                   lineY += subLineH;
                   ctx.fillText(line, x + 14, lineY - 5);
@@ -1616,7 +2036,7 @@
               if (layout.deductLines.length > 0) {
                 lineY += 6;
                 ctx.fillStyle = '#dc2626';
-                ctx.font = '600 20px Inter, Arial, sans-serif';
+                ctx.font = '600 19px Inter, Arial, sans-serif';
                 layout.deductLines.forEach((line) => {
                   lineY += subLineH;
                   ctx.fillText(line, x + 14, lineY - 5);
@@ -1625,13 +2045,13 @@
             } else {
               if (val === 'Excluded') {
                 ctx.fillStyle = '#64748b';
-                ctx.font = 'italic 22px Inter, Arial, sans-serif';
+                ctx.font = 'italic 21px Inter, Arial, sans-serif';
               } else if (cIdx === 7) {
                 ctx.fillStyle = '#0f1d3d';
                 ctx.font = 'bold 26px Inter, Arial, sans-serif';
               } else {
-                ctx.fillStyle = '#1e293b';
-                ctx.font = '600 24px Inter, Arial, sans-serif';
+                ctx.fillStyle = val === '—' ? '#94a3b8' : '#1e293b';
+                ctx.font = '600 22px Inter, Arial, sans-serif';
               }
 
               if (col.align === 'center') {
@@ -1642,7 +2062,7 @@
                 ctx.fillText(val, x + col.width - 16, textCenterY);
               } else {
                 ctx.textAlign = 'left';
-                ctx.fillText(truncateText(ctx, val, col.width - 24), x + 14, textCenterY);
+                ctx.fillText(val, x + 14, textCenterY);
               }
             }
             x += col.width;
@@ -1652,7 +2072,6 @@
           cursorY += curRowH;
         });
 
-        // Vertical column dividers only across data row bands
         let vx = tableX;
         cols.slice(0, -1).forEach((col) => {
           vx += col.width;
@@ -1666,13 +2085,11 @@
           });
         });
 
-        // Outer table border
         const totalTableH = cursorY - tableY;
         ctx.strokeStyle = '#94a3b8';
         ctx.lineWidth = 2;
         ctx.strokeRect(tableX, tableY, tableW, totalTableH);
 
-        // Footer Summary Box
         const sumY = cursorY + 24;
         const pageWorkRows = pageItems.filter((it) => it.kind === 'row').map((it) => it.row);
         const pageOtMins = pageWorkRows.reduce((acc, r) => acc + (r.otMins || 0), 0);
@@ -1728,12 +2145,12 @@
       }
 
       function buildAllPageCanvases() {
-        const { rows, groups, sourceLabel } = collectAllExportRows();
+        const { rows, groups, sourceLabel } = collectUnifiedExportGroups();
         const grandTotalMins = rows.reduce((sum, r) => sum + (r.otMins || 0), 0);
         const hasAnyOt = rows.some((r) => r.otMins !== null);
 
         const dates = rows.map((r) => r.date).filter((d) => d && d !== '—');
-        let dateRange = el.date.value || state.date;
+        let dateRange = 'Date: ' + (el.date.value || state.date);
         if (dates.length > 0) {
           const uniqueDates = Array.from(new Set(dates)).sort();
           dateRange =
@@ -1742,8 +2159,6 @@
               : uniqueDates[0] + ' to ' + uniqueDates[uniqueDates.length - 1];
         }
 
-        // Paginate into pages of at most MAX_WORKS_PER_PAGE (10) work rows,
-        // inserting group headers for Weekday / Weekend (and omitting any empty group)
         const pages = [];
         let currentItems = [];
         let currentWorkCount = 0;
@@ -1775,7 +2190,7 @@
             currentItems.push({
               kind: 'row',
               groupType: group.type,
-              row: row
+              row
             });
             currentWorkCount++;
             isContinued = true;
@@ -1794,7 +2209,7 @@
           dateRange
         };
 
-        const canvases = pages.map((pageItems, idx) => buildPageCanvas(pageItems, idx, pages.length, meta));
+        const canvases = pages.map((pageItems, idx) => buildUnifiedPageCanvas(pageItems, idx, pages.length, meta));
         return { canvases, totalWorks: rows.length, totalPages: pages.length, sourceLabel };
       }
 
@@ -1850,11 +2265,9 @@
         el.previewBackdrop.classList.remove('opacity-100');
       }
 
-      // Handle hold-and-swipe left on the white-blue arrow handle (pointer + touch)
-      let handleDrag = { active: false, startX: 0, currentX: 0, moved: false };
-
+      let handleDrag = { active: false, startX: 0, moved: false };
       el.swipeHandle.addEventListener('pointerdown', (e) => {
-        handleDrag = { active: true, startX: e.clientX, currentX: e.clientX, moved: false };
+        handleDrag = { active: true, startX: e.clientX, moved: false };
         el.swipeHandle.setPointerCapture(e.pointerId);
         renderLiveExportPreview();
         el.previewDrawer.classList.add('dragging');
@@ -1862,7 +2275,7 @@
 
       el.swipeHandle.addEventListener('pointermove', (e) => {
         if (!handleDrag.active) return;
-        const dx = handleDrag.startX - e.clientX; // positive when dragging left
+        const dx = handleDrag.startX - e.clientX;
         if (Math.abs(dx) > 6) handleDrag.moved = true;
         if (dx > 0) {
           const drawerW = el.previewDrawer.offsetWidth || 500;
@@ -1881,17 +2294,13 @@
         el.previewDrawer.classList.remove('dragging');
         el.previewBackdrop.style.opacity = '';
 
-        if (!wasMoved || dx > 45) {
-          openPreviewDrawer();
-        } else {
-          closePreviewDrawer();
-        }
+        if (!wasMoved || dx > 45) openPreviewDrawer();
+        else closePreviewDrawer();
       }
 
       el.swipeHandle.addEventListener('pointerup', finishHandleDrag);
       el.swipeHandle.addEventListener('pointercancel', finishHandleDrag);
 
-      // Also allow swiping right on the open drawer to close it
       let drawerSwipe = { active: false, startX: 0, startY: 0 };
       el.previewDrawer.addEventListener(
         'touchstart',
@@ -1908,9 +2317,7 @@
           const dx = e.changedTouches[0].clientX - drawerSwipe.startX;
           const dy = Math.abs(e.changedTouches[0].clientY - drawerSwipe.startY);
           drawerSwipe.active = false;
-          if (dx > 70 && dy < 60) {
-            closePreviewDrawer();
-          }
+          if (dx > 70 && dy < 60) closePreviewDrawer();
         },
         { passive: true }
       );
@@ -1924,6 +2331,10 @@
       el.btnDrawerSavePng.addEventListener('click', () => {
         closePreviewDrawer();
         handleSavePng();
+      });
+      el.btnDrawerSaveExcel.addEventListener('click', () => {
+        closePreviewDrawer();
+        handleSaveExcel();
       });
 
       function clearExportUrls() {
@@ -1971,13 +2382,9 @@
       }
 
       async function triggerNativeShareFiles(files, title) {
-        if (!files || files.length === 0 || !navigator.share || typeof File === 'undefined') {
-          return false;
-        }
+        if (!files || files.length === 0 || !navigator.share || typeof File === 'undefined') return false;
         try {
-          if (navigator.canShare && !navigator.canShare({ files })) {
-            return false;
-          }
+          if (navigator.canShare && !navigator.canShare({ files })) return false;
           await navigator.share({ files, title });
           return true;
         } catch (err) {
@@ -1989,6 +2396,7 @@
         clearExportUrls();
         const { canvases, totalWorks, totalPages } = buildAllPageCanvases();
         const dateStr = el.date.value || state.date;
+        const prefix = getFilenamePrefix();
 
         const pngPages = [];
         for (let i = 0; i < canvases.length; i++) {
@@ -1997,18 +2405,12 @@
           const url = blob ? URL.createObjectURL(blob) : dataUrl;
           const filename =
             totalPages === 1
-              ? 'OT-work-record-' + dateStr + '.png'
-              : 'OT-work-record-' + dateStr + '-page-' + (i + 1) + '.png';
+              ? prefix + 'OT-work-record-' + dateStr + '.png'
+              : prefix + 'OT-work-record-' + dateStr + '-page-' + (i + 1) + '.png';
           pngPages.push({ blob, url, dataUrl, filename, pageNum: i + 1 });
         }
 
-        state.exportAsset = {
-          mode: 'png',
-          pdfBlob: null,
-          pdfUrl: null,
-          pdfFilename: '',
-          pngPages
-        };
+        state.exportAsset = { mode: 'png', pdfBlob: null, pdfUrl: null, pdfFilename: '', pngPages };
 
         el.exportTitle.textContent = 'Save PNG Record';
         el.exportSubtitle.textContent =
@@ -2034,20 +2436,17 @@
         el.exportModal.classList.remove('hidden');
         el.exportModal.classList.add('flex');
 
-        const files = pngPages
-          .filter((p) => p.blob)
-          .map((p) => new File([p.blob], p.filename, { type: 'image/png' }));
-        const shared = await triggerNativeShareFiles(files, 'OT Work Record (' + dateStr + ')');
-        if (shared) {
-          showToast('Saved / shared PNG ' + (totalPages > 1 ? 'pages' : 'image'));
-        }
+        const files = pngPages.filter((p) => p.blob).map((p) => new File([p.blob], p.filename, { type: 'image/png' }));
+        const shared = await triggerNativeShareFiles(files, prefix + 'OT Work Record (' + dateStr + ')');
+        if (shared) showToast('Saved / shared PNG ' + (totalPages > 1 ? 'pages' : 'image'));
       }
 
       async function handleSavePdf() {
         clearExportUrls();
         const { canvases, totalWorks, totalPages } = buildAllPageCanvases();
         const dateStr = el.date.value || state.date;
-        const pdfFilename = 'OT-work-record-' + dateStr + '.pdf';
+        const prefix = getFilenamePrefix();
+        const pdfFilename = prefix + 'OT-work-record-' + dateStr + '.pdf';
 
         const pngPages = canvases.map((c, i) => ({
           blob: null,
@@ -2082,13 +2481,7 @@
           pdfUrl = URL.createObjectURL(pdfBlob);
         }
 
-        state.exportAsset = {
-          mode: 'pdf',
-          pdfBlob,
-          pdfUrl,
-          pdfFilename,
-          pngPages
-        };
+        state.exportAsset = { mode: 'pdf', pdfBlob, pdfUrl, pdfFilename, pngPages };
 
         el.exportTitle.textContent = 'Save PDF Record';
         el.exportSubtitle.textContent =
@@ -2116,23 +2509,328 @@
         showToast('PDF ready (' + totalPages + (totalPages === 1 ? ' page)' : ' pages)'));
       }
 
+      async function handleSaveExcel() {
+        clearExportUrls();
+        const { rows, groups, sourceLabel } = collectUnifiedExportGroups();
+        const { canvases, totalWorks, totalPages } = buildAllPageCanvases();
+        const dateStr = el.date.value || state.date;
+        const prefix = getFilenamePrefix();
+        const xlsxFilename = prefix + 'OT-work-record-' + dateStr + '.xlsx';
+
+        const grandTotalMins = rows.reduce((sum, r) => sum + (r.otMins || 0), 0);
+        const hasAnyOt = rows.some((r) => r.otMins !== null);
+
+        const dates = rows.map((r) => r.date).filter((d) => d && d !== '—');
+        let dateRange = 'Date: ' + dateStr;
+        if (dates.length > 0) {
+          const uniqueDates = Array.from(new Set(dates)).sort();
+          dateRange =
+            uniqueDates.length === 1
+              ? 'Date: ' + uniqueDates[0]
+              : uniqueDates[0] + ' to ' + uniqueDates[uniqueDates.length - 1];
+        }
+
+        const pngPages = canvases.map((c, i) => ({
+          blob: null,
+          url: null,
+          dataUrl: c.toDataURL('image/png'),
+          filename: 'page-' + (i + 1) + '.png',
+          pageNum: i + 1
+        }));
+
+        let excelBlob = null;
+        let excelUrl = null;
+        let finalFilename = xlsxFilename;
+
+        if (window.ExcelJS && window.ExcelJS.Workbook) {
+          const wb = new window.ExcelJS.Workbook();
+          wb.creator = getUserFullDisplayName() || 'OT Work Record';
+          wb.created = new Date();
+
+          const ws = wb.addWorksheet('OT Work Record', {
+            views: [{ showGridLines: true }],
+            pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 }
+          });
+
+          // Exact proportional column widths matching PNG/PDF table
+          ws.columns = [
+            { width: 6 },   // #
+            { width: 15 },  // Date
+            { width: 38 },  // Hospital / Work
+            { width: 15 },  // Travel Start
+            { width: 15 },  // Start Site
+            { width: 15 },  // Finish Site
+            { width: 15 },  // Travel End
+            { width: 22 }   // Net OT Duration
+          ];
+
+          const navyFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F1D3D' } };
+          const headerFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF172E63' } };
+          const weekdayFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDBEAFE' } };
+          const weekendFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEF3C7' } };
+          const stripeFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+          const whiteFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFFFF' } };
+          const totalFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEFF6FF' } };
+
+          const cellBorder = {
+            top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+            bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+            left: { style: 'thin', color: { argb: 'FFE2E8F0' } },
+            right: { style: 'thin', color: { argb: 'FFE2E8F0' } }
+          };
+
+          // Row 1 & 2: Top Dark Navy Banner (exact match to PNG/PDF header)
+          ws.addRow(['', '', '', '', '', '', '', '']);
+          ws.addRow(['', '', '', '', '', '', '', '']);
+          ws.getRow(1).height = 28;
+          ws.getRow(2).height = 22;
+
+          for (let r = 1; r <= 2; r++) {
+            for (let c = 1; c <= 8; c++) {
+              ws.getCell(r, c).fill = navyFill;
+            }
+          }
+
+          ws.mergeCells('A1:C1');
+          ws.mergeCells('A2:C2');
+          ws.mergeCells('D1:F2');
+          ws.mergeCells('G1:H1');
+          ws.mergeCells('G2:H2');
+
+          ws.getCell('A1').value = 'OT Work Record';
+          ws.getCell('A1').font = { name: 'Inter', size: 18, bold: true, color: { argb: 'FFFFFFFF' } };
+          ws.getCell('A1').alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+
+          ws.getCell('A2').value = sourceLabel + '  ·  ' + rows.length + (rows.length === 1 ? ' work total' : ' works total');
+          ws.getCell('A2').font = { name: 'Inter', size: 10, bold: true, color: { argb: 'FF93C5FD' } };
+          ws.getCell('A2').alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+
+          const userLabel = getUserFullDisplayName();
+          ws.getCell('D1').value = userLabel || '';
+          ws.getCell('D1').font = { name: 'Inter', size: 13, bold: true, color: { argb: 'FFE0F2FE' } };
+          ws.getCell('D1').alignment = { vertical: 'middle', horizontal: 'center' };
+
+          ws.getCell('G1').value = 'OT Summary';
+          ws.getCell('G1').font = { name: 'Inter', size: 12, bold: true, color: { argb: 'FFFFFFFF' } };
+          ws.getCell('G1').alignment = { vertical: 'middle', horizontal: 'right' };
+
+          ws.getCell('G2').value = dateRange;
+          ws.getCell('G2').font = { name: 'Inter', size: 10, bold: true, color: { argb: 'FFBFDBFE' } };
+          ws.getCell('G2').alignment = { vertical: 'middle', horizontal: 'right' };
+
+          // Spacer Row 3
+          ws.addRow([]);
+          ws.getRow(3).height = 10;
+
+          // Row 4: Table Column Headers
+          const headers = ['#', 'Date', 'Hospital / Work', 'Travel Start', 'Start Site', 'Finish Site', 'Travel End', 'Net OT Duration'];
+          const hdrRow = ws.addRow(headers);
+          hdrRow.height = 30;
+          hdrRow.eachCell((cell, colNumber) => {
+            cell.fill = headerFill;
+            cell.font = { name: 'Inter', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
+            cell.alignment = {
+              vertical: 'middle',
+              horizontal: colNumber === 3 ? 'left' : (colNumber === 8 ? 'right' : 'center')
+            };
+            cell.border = {
+              top: { style: 'medium', color: { argb: 'FF172E63' } },
+              bottom: { style: 'medium', color: { argb: 'FF172E63' } }
+            };
+          });
+
+          // Separated Weekday OT & Weekend Duty Groups
+          groups.forEach((group) => {
+            const isWeekend = group.type === 'Weekend Duty';
+            const grpRow = ws.addRow(['', '', '', '', '', '', '', '']);
+            const rIdx = grpRow.number;
+            grpRow.height = 28;
+
+            ws.mergeCells(rIdx, 1, rIdx, 5);
+            ws.mergeCells(rIdx, 6, rIdx, 8);
+
+            for (let c = 1; c <= 8; c++) {
+              const cell = ws.getCell(rIdx, c);
+              cell.fill = isWeekend ? weekendFill : weekdayFill;
+              cell.border = {
+                top: { style: 'thin', color: { argb: 'FF94A3B8' } },
+                bottom: { style: 'thin', color: { argb: 'FF94A3B8' } },
+                left: c === 1 ? { style: 'thick', color: { argb: isWeekend ? 'FFD97706' : 'FF1D4ED8' } } : undefined,
+                right: c === 8 ? { style: 'thin', color: { argb: 'FF94A3B8' } } : undefined
+              };
+            }
+
+            const leftCell = ws.getCell(rIdx, 1);
+            leftCell.value =
+              group.type.toUpperCase() + '  ·  ' + group.rows.length + (group.rows.length === 1 ? ' work' : ' works');
+            leftCell.font = { name: 'Inter', size: 11, bold: true, color: { argb: isWeekend ? 'FF92400E' : 'FF1E3A8A' } };
+            leftCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+
+            const rightCell = ws.getCell(rIdx, 6);
+            rightCell.value =
+              group.type + ' Subtotal: ' + (group.hasOt ? formatShortDuration(group.totalMins) : '—');
+            rightCell.font = { name: 'Inter', size: 11, bold: true, color: { argb: isWeekend ? 'FF92400E' : 'FF1E3A8A' } };
+            rightCell.alignment = { vertical: 'middle', horizontal: 'right' };
+
+            // Group Data Rows
+            group.rows.forEach((row, idx) => {
+              const richParts = [
+                { text: row.name, font: { name: 'Inter', size: 11, bold: true, color: { argb: 'FF0F172A' } } }
+              ];
+              let extraLines = 0;
+              if (row.workDetail) {
+                richParts.push({ text: '\n' + row.workDetail, font: { name: 'Inter', size: 10, bold: true, color: { argb: 'FF1D4ED8' } } });
+                extraLines++;
+              }
+              if (row.description) {
+                richParts.push({ text: '\n' + row.description, font: { name: 'Inter', size: 10, color: { argb: 'FF475569' } } });
+                extraLines++;
+              }
+              if (row.deductText) {
+                richParts.push({ text: '\n' + row.deductText, font: { name: 'Inter', size: 10, bold: true, color: { argb: 'FFDC2626' } } });
+                extraLines++;
+              }
+
+              const dataRow = ws.addRow([
+                Number(row.num),
+                row.date,
+                { richText: richParts },
+                row.travelStart,
+                row.startSite,
+                row.finishSite,
+                row.travelEnd,
+                row.otText
+              ]);
+
+              const nameWrapExtra = Math.max(0, Math.ceil(row.name.length / 32) - 1);
+              dataRow.height = 30 + (extraLines + nameWrapExtra) * 16;
+
+              const rowFill = idx % 2 === 0 ? stripeFill : whiteFill;
+              dataRow.eachCell((cell, colNumber) => {
+                cell.fill = rowFill;
+                cell.border = cellBorder;
+                const valStr = String(cell.value || '');
+                if (colNumber === 3) {
+                  cell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
+                } else if (colNumber === 8) {
+                  cell.font = { name: 'Inter', size: 11, bold: true, color: { argb: 'FF0F1D3D' } };
+                  cell.alignment = { vertical: 'middle', horizontal: 'right' };
+                } else {
+                  if (valStr === 'Excluded') {
+                    cell.font = { name: 'Inter', size: 10, italic: true, color: { argb: 'FF64748B' } };
+                  } else {
+                    cell.font = { name: 'Inter', size: 11, bold: false, color: { argb: valStr === '—' ? 'FF94A3B8' : 'FF1E293B' } };
+                  }
+                  cell.alignment = { vertical: 'middle', horizontal: 'center' };
+                }
+              });
+            });
+          });
+
+          // Spacer & Total OT Duration Footer Bar
+          const spRow = ws.addRow([]);
+          spRow.height = 10;
+
+          const totRow = ws.addRow(['', '', '', '', '', '', '', '']);
+          const tIdx = totRow.number;
+          totRow.height = 34;
+          ws.mergeCells(tIdx, 1, tIdx, 5);
+          ws.mergeCells(tIdx, 6, tIdx, 8);
+
+          for (let c = 1; c <= 8; c++) {
+            const cell = ws.getCell(tIdx, c);
+            cell.fill = totalFill;
+            cell.border = {
+              top: { style: 'medium', color: { argb: 'FF93C5FD' } },
+              bottom: { style: 'medium', color: { argb: 'FF93C5FD' } },
+              left: c === 1 ? { style: 'medium', color: { argb: 'FF93C5FD' } } : undefined,
+              right: c === 8 ? { style: 'medium', color: { argb: 'FF93C5FD' } } : undefined
+            };
+          }
+
+          ws.getCell(tIdx, 1).value =
+            'TOTAL OT DURATION (' + rows.length + (rows.length === 1 ? ' work)' : ' works)');
+          ws.getCell(tIdx, 1).font = { name: 'Inter', size: 12, bold: true, color: { argb: 'FF1E3A8A' } };
+          ws.getCell(tIdx, 1).alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+
+          ws.getCell(tIdx, 6).value = hasAnyOt ? formatDuration(grandTotalMins) : '—';
+          ws.getCell(tIdx, 6).font = { name: 'Inter', size: 13, bold: true, color: { argb: 'FF0F1D3D' } };
+          ws.getCell(tIdx, 6).alignment = { vertical: 'middle', horizontal: 'right' };
+
+          const buffer = await wb.xlsx.writeBuffer();
+          excelBlob = new Blob([buffer], {
+            type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+          });
+          excelUrl = URL.createObjectURL(excelBlob);
+        } else {
+          // Graceful styled HTML-Excel fallback if offline
+          finalFilename = prefix + 'OT-work-record-' + dateStr + '.xls';
+          const htmlTable =
+            '<html><head><meta charset="utf-8"></head><body><table border="1" style="border-collapse:collapse;font-family:Arial,sans-serif;">' +
+            '<tr style="background:#0f1d3d;color:#fff;font-weight:bold;"><td colspan="8" style="font-size:16px;padding:10px;">OT Work Record ' +
+            escapeHtml(getUserFullDisplayName()) +
+            ' (' + escapeHtml(dateRange) + ')</td></tr>' +
+            '<tr style="background:#172e63;color:#fff;font-weight:bold;"><th>#</th><th>Date</th><th>Hospital / Work</th><th>Travel Start</th><th>Start Site</th><th>Finish Site</th><th>Travel End</th><th>Net OT Duration</th></tr>' +
+            rows.map((r) => '<tr><td>' + escapeHtml(r.num) + '</td><td>' + escapeHtml(r.date) + '</td><td>' + escapeHtml(r.name) + '</td><td>' + escapeHtml(r.travelStart) + '</td><td>' + escapeHtml(r.startSite) + '</td><td>' + escapeHtml(r.finishSite) + '</td><td>' + escapeHtml(r.travelEnd) + '</td><td>' + escapeHtml(r.otText) + '</td></tr>').join('') +
+            '<tr style="background:#eff6ff;color:#1e3a8a;font-weight:bold;"><td colspan="5">TOTAL OT DURATION (' + rows.length + ' works)</td><td colspan="3" align="right">' + escapeHtml(hasAnyOt ? formatDuration(grandTotalMins) : '—') + '</td></tr>' +
+            '</table></body></html>';
+          excelBlob = new Blob([htmlTable], { type: 'application/vnd.ms-excel' });
+          excelUrl = URL.createObjectURL(excelBlob);
+        }
+
+        state.exportAsset = {
+          mode: 'excel',
+          pdfBlob: excelBlob,
+          pdfUrl: excelUrl,
+          pdfFilename: finalFilename,
+          pngPages
+        };
+
+        el.exportTitle.textContent = 'Save Excel Sheet (.xlsx)';
+        el.exportSubtitle.textContent =
+          totalWorks + (totalWorks === 1 ? ' work' : ' works') + ' · Exact color, size & theme match';
+        el.exportTip.innerHTML =
+          'Tap <strong>Download Excel (.xlsx)</strong> below to save your styled spreadsheet, or tap <strong>Share / Save Excel</strong> on mobile.';
+        el.btnExportShare.textContent = 'Share / Save Excel';
+        el.btnExportDownload.href = excelUrl;
+        el.btnExportDownload.setAttribute('download', finalFilename);
+        el.btnExportDownload.textContent = 'Download Excel (.xlsx)';
+        el.btnExportPrint.classList.add('hidden');
+
+        renderExportPagesPreview('excel', pngPages);
+        el.exportModal.classList.remove('hidden');
+        el.exportModal.classList.add('flex');
+        showToast('Excel sheet ready — tap Download Excel');
+      }
+
       function handleAddLog() {
         const serializedTasks = [];
         let totalOtMins = 0;
         let hasValidTask = false;
 
         state.tasks.forEach((task, idx) => {
-          const m = computeTaskMetrics(task);
-          if (m.otMins !== null) {
+          const m = computeTaskMetrics(task, state.dayType);
+          const effectiveOtMins = state.dayType === 'Weekday OT' ? m.outsideWorkOtMins : m.otMins;
+          if (effectiveOtMins !== null) {
             hasValidTask = true;
-            totalOtMins += m.otMins;
+            totalOtMins += effectiveOtMins;
           }
           serializedTasks.push({
             categories: [...getSelectedCategories(task)],
             otherCategory: String(task.otherCategory || '').trim(),
-            implantDevices: Array.isArray(task.implantDevices) ? [...task.implantDevices] : [],
+            implantDevice: String(task.implantDevice || '').trim(),
+            implantOtherDevice: String(task.implantOtherDevice || '').trim(),
+            implantChamber: String(task.implantChamber || '').trim(),
+            implantMicraType: String(task.implantMicraType || '').trim(),
+            showImplantModel: Boolean(task.showImplantModel),
+            implantModel: String(task.implantModel || '').trim(),
             implantOptions: Array.isArray(task.implantOptions) ? [...task.implantOptions] : [],
-            implantDetail: getImplantDetailLabel(task),
+            reviseType: String(task.reviseType || ''),
+            showReviseModel: Boolean(task.showReviseModel),
+            reviseModel: String(task.reviseModel || '').trim(),
+            reviseLeads: { ...(task.reviseLeads || {}) },
+            reviseLeadNotes: { ...(task.reviseLeadNotes || {}) },
+            workDetail: getWorkDetailLabel(task),
             name: task.name.trim(),
             displayTitle: getTaskDisplayTitle(task, idx),
             description: String(task.description || '').trim(),
@@ -2146,12 +2844,18 @@
             excludeArriveBack: Boolean(task.excludeArriveBack),
             hasDeductedTime: Boolean(task.hasDeductedTime),
             deductMins: m.deductMins || 0,
-            otMins: m.otMins
+            workHourOverlapMins: m.workHourOverlapMins || 0,
+            outsideWorkOtMins: m.outsideWorkOtMins,
+            otMins: effectiveOtMins
           });
         });
 
         if (!hasValidTask) {
-          showToast('Enter at least a start and end timing for one task');
+          showToast(
+            state.dayType === 'Weekday OT'
+              ? 'Enter Start Site Time and Finish Site Time for at least one work'
+              : 'Enter at least a start and end timing for one work'
+          );
           return;
         }
 
@@ -2171,21 +2875,13 @@
 
       function getStandaloneHtml() {
         const clone = document.documentElement.cloneNode(true);
-        const hsModal = clone.querySelector('#homescreen-modal');
-        if (hsModal) {
-          hsModal.classList.add('hidden');
-          hsModal.classList.remove('flex');
-        }
-        const instModal = clone.querySelector('#instructions-modal');
-        if (instModal) {
-          instModal.classList.add('hidden');
-          instModal.classList.remove('flex');
-        }
-        const exModal = clone.querySelector('#export-modal');
-        if (exModal) {
-          exModal.classList.add('hidden');
-          exModal.classList.remove('flex');
-        }
+        ['#homescreen-modal', '#instructions-modal', '#export-modal'].forEach((sel) => {
+          const node = clone.querySelector(sel);
+          if (node) {
+            node.classList.add('hidden');
+            node.classList.remove('flex');
+          }
+        });
         const drawer = clone.querySelector('#preview-drawer');
         if (drawer) {
           drawer.classList.add('translate-x-full');
@@ -2197,9 +2893,7 @@
           backdrop.classList.remove('opacity-100');
         }
         const previewEl = clone.querySelector('#live-export-preview');
-        if (previewEl) {
-          previewEl.innerHTML = '';
-        }
+        if (previewEl) previewEl.innerHTML = '';
         const toastEl = clone.querySelector('#toast');
         if (toastEl) {
           toastEl.classList.add('opacity-0');
@@ -2217,11 +2911,7 @@
         document.body.appendChild(ta);
         ta.select();
         let ok = false;
-        try {
-          ok = document.execCommand('copy');
-        } catch (e) {
-          ok = false;
-        }
+        try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
         document.body.removeChild(ta);
         return ok;
       }
@@ -2247,8 +2937,7 @@
       }
 
       function closeAllHospitalMenus(exceptId) {
-        const menus = el.tasksContainer.querySelectorAll('[data-hospital-menu]');
-        menus.forEach((m) => {
+        el.tasksContainer.querySelectorAll('[data-hospital-menu]').forEach((m) => {
           const mid = Number(m.getAttribute('data-hospital-menu'));
           if (exceptId && mid === exceptId) return;
           m.classList.add('hidden');
@@ -2259,9 +2948,7 @@
         const menu = el.tasksContainer.querySelector('[data-hospital-menu="' + id + '"]');
         if (!menu) return;
         const q = String(filterText || '').trim().toLowerCase();
-        const matches = q
-          ? HOSPITAL_LIST.filter((h) => h.toLowerCase().includes(q))
-          : HOSPITAL_LIST;
+        const matches = q ? HOSPITAL_LIST.filter((h) => h.toLowerCase().includes(q)) : HOSPITAL_LIST;
 
         if (matches.length === 0) {
           menu.innerHTML =
@@ -2277,6 +2964,19 @@
         menu.classList.remove('hidden');
       }
 
+      // User profile inputs
+      [
+        [el.userName, 'name'],
+        [el.userSurname, 'surname'],
+        [el.userNickname, 'nickname']
+      ].forEach(([inputEl, key]) => {
+        inputEl.addEventListener('input', () => {
+          state.profile[key] = inputEl.value;
+          saveProfile();
+          if (state.drawerOpen) scheduleLivePreview();
+        });
+      });
+
       // Delegated events inside tasksContainer
       el.tasksContainer.addEventListener('focusin', (e) => {
         const target = e.target;
@@ -2289,12 +2989,21 @@
 
       el.tasksContainer.addEventListener('input', (e) => {
         const target = e.target;
-        const field = target.getAttribute('data-field');
+        const leadKey = target.getAttribute('data-lead-note');
         const id = Number(target.getAttribute('data-id'));
-        if (!field || !id) return;
-
+        if (!id) return;
         const task = state.tasks.find((t) => t.id === id);
         if (!task) return;
+
+        if (leadKey) {
+          if (!task.reviseLeadNotes) task.reviseLeadNotes = { aLead: '', rvLead: '', lvLead: '' };
+          task.reviseLeadNotes[leadKey] = target.value;
+          if (state.drawerOpen) scheduleLivePreview();
+          return;
+        }
+
+        const field = target.getAttribute('data-field');
+        if (!field) return;
 
         if (field === 'name') {
           task.name = target.value;
@@ -2303,7 +3012,13 @@
           return;
         }
 
-        if (field === 'otherCategory' || field === 'description') {
+        if (
+          field === 'otherCategory' ||
+          field === 'implantOtherDevice' ||
+          field === 'implantModel' ||
+          field === 'reviseModel' ||
+          field === 'description'
+        ) {
           task[field] = target.value;
           if (state.drawerOpen) scheduleLivePreview();
           return;
@@ -2313,9 +3028,7 @@
           const maxVal = Number(target.getAttribute('data-max'));
           let val = target.value.replace(/\D/g, '');
           if (val.length > 2) val = val.slice(0, 2);
-          if (val !== '' && parseInt(val, 10) > maxVal) {
-            val = String(maxVal);
-          }
+          if (val !== '' && parseInt(val, 10) > maxVal) val = String(maxVal);
           target.value = val;
           task[field] = val;
           updateSummary();
@@ -2341,13 +3054,14 @@
           if (target.type !== 'number') return;
           const field = target.getAttribute('data-field');
           const id = Number(target.getAttribute('data-id'));
+          const minVal = Number(target.getAttribute('data-min') || 0);
           const maxVal = Number(target.getAttribute('data-max'));
           const task = state.tasks.find((t) => t.id === id);
           if (!task || !field) return;
 
           if (target.value.trim() !== '') {
             let num = parseInt(target.value, 10);
-            if (Number.isNaN(num) || num < 0) num = 0;
+            if (Number.isNaN(num) || num < minVal) num = minVal;
             if (num > maxVal) num = maxVal;
             target.value = pad2(num);
             task[field] = target.value;
@@ -2370,6 +3084,18 @@
       });
 
       el.tasksContainer.addEventListener('click', (e) => {
+        const ampmBtn = e.target.closest('[data-ampm-field]');
+        if (ampmBtn) {
+          const id = Number(ampmBtn.getAttribute('data-id'));
+          const field = ampmBtn.getAttribute('data-ampm-field');
+          const val = ampmBtn.getAttribute('data-ampm-val');
+          const task = state.tasks.find((t) => t.id === id);
+          if (!task) return;
+          task[field] = val;
+          renderTasks();
+          return;
+        }
+
         const pickBtn = e.target.closest('[data-pick-hospital]');
         if (pickBtn) {
           const id = Number(pickBtn.getAttribute('data-id'));
@@ -2404,11 +3130,54 @@
           const dev = devBtn.getAttribute('data-implant-dev');
           const task = state.tasks.find((t) => t.id === id);
           if (!task) return;
-          if (!Array.isArray(task.implantDevices)) task.implantDevices = [];
-          const i = task.implantDevices.indexOf(dev);
-          if (i >= 0) task.implantDevices.splice(i, 1);
-          else task.implantDevices.push(dev);
+          if (task.implantDevice === dev) {
+            task.implantDevice = '';
+            task.implantChamber = '';
+            task.implantMicraType = '';
+            task.showImplantModel = false;
+            task.implantModel = '';
+          } else {
+            task.implantDevice = dev;
+            if (!CHAMBER_DEVICES.includes(dev)) task.implantChamber = '';
+            if (dev !== 'Micra') task.implantMicraType = '';
+          }
           renderTasks();
+          return;
+        }
+
+        const chamberBtn = e.target.closest('[data-implant-chamber]');
+        if (chamberBtn) {
+          const id = Number(chamberBtn.getAttribute('data-id'));
+          const ch = chamberBtn.getAttribute('data-implant-chamber');
+          const task = state.tasks.find((t) => t.id === id);
+          if (!task) return;
+          task.implantChamber = task.implantChamber === ch ? '' : ch;
+          renderTasks();
+          return;
+        }
+
+        const micraBtn = e.target.closest('[data-implant-micra]');
+        if (micraBtn) {
+          const id = Number(micraBtn.getAttribute('data-id'));
+          const mt = micraBtn.getAttribute('data-implant-micra');
+          const task = state.tasks.find((t) => t.id === id);
+          if (!task) return;
+          task.implantMicraType = task.implantMicraType === mt ? '' : mt;
+          renderTasks();
+          return;
+        }
+
+        const modelToggle = e.target.closest('[data-toggle-implant-model]');
+        if (modelToggle) {
+          const id = Number(modelToggle.getAttribute('data-toggle-implant-model'));
+          const task = state.tasks.find((t) => t.id === id);
+          if (!task) return;
+          task.showImplantModel = !task.showImplantModel;
+          renderTasks();
+          if (task.showImplantModel) {
+            const inp = el.tasksContainer.querySelector('[data-field="implantModel"][data-id="' + id + '"]');
+            if (inp) inp.focus();
+          }
           return;
         }
 
@@ -2426,6 +3195,47 @@
           return;
         }
 
+        const revTypeBtn = e.target.closest('[data-revise-type]');
+        if (revTypeBtn) {
+          const id = Number(revTypeBtn.getAttribute('data-id'));
+          const rt = revTypeBtn.getAttribute('data-revise-type');
+          const task = state.tasks.find((t) => t.id === id);
+          if (!task) return;
+          task.reviseType = task.reviseType === rt ? '' : rt;
+          renderTasks();
+          return;
+        }
+
+        const revModelToggle = e.target.closest('[data-toggle-revise-model]');
+        if (revModelToggle) {
+          const id = Number(revModelToggle.getAttribute('data-toggle-revise-model'));
+          const task = state.tasks.find((t) => t.id === id);
+          if (!task) return;
+          task.showReviseModel = !task.showReviseModel;
+          renderTasks();
+          if (task.showReviseModel) {
+            const inp = el.tasksContainer.querySelector('[data-field="reviseModel"][data-id="' + id + '"]');
+            if (inp) inp.focus();
+          }
+          return;
+        }
+
+        const revLeadBtn = e.target.closest('[data-revise-lead]');
+        if (revLeadBtn) {
+          const id = Number(revLeadBtn.getAttribute('data-id'));
+          const key = revLeadBtn.getAttribute('data-revise-lead');
+          const task = state.tasks.find((t) => t.id === id);
+          if (!task) return;
+          if (!task.reviseLeads) task.reviseLeads = { aLead: false, rvLead: false, lvLead: false };
+          task.reviseLeads[key] = !task.reviseLeads[key];
+          renderTasks();
+          if (task.reviseLeads[key]) {
+            const inp = el.tasksContainer.querySelector('[data-lead-note="' + key + '"][data-id="' + id + '"]');
+            if (inp) inp.focus();
+          }
+          return;
+        }
+
         const catBtn = e.target.closest('[data-cat-btn]');
         if (catBtn) {
           const id = Number(catBtn.getAttribute('data-id'));
@@ -2433,14 +3243,25 @@
           const task = state.tasks.find((t) => t.id === id);
           if (!task) return;
           if (!Array.isArray(task.categories)) task.categories = [];
-          const existingIdx = task.categories.indexOf(cat);
           let justSelectedOthers = false;
-          if (existingIdx >= 0) {
-            task.categories.splice(existingIdx, 1);
+
+          if (state.dayType === 'Weekday OT') {
+            if (task.categories[0] === cat) {
+              task.categories = [];
+            } else {
+              task.categories = [cat];
+              if (cat === 'Others') justSelectedOthers = true;
+            }
           } else {
-            task.categories.push(cat);
-            if (cat === 'Others') justSelectedOthers = true;
+            const existingIdx = task.categories.indexOf(cat);
+            if (existingIdx >= 0) {
+              task.categories.splice(existingIdx, 1);
+            } else {
+              task.categories.push(cat);
+              if (cat === 'Others') justSelectedOthers = true;
+            }
           }
+
           renderTasks();
           if (justSelectedOthers) {
             const otherInput = el.tasksContainer.querySelector('[data-field="otherCategory"][data-id="' + id + '"]');
@@ -2471,9 +3292,7 @@
       });
 
       document.addEventListener('click', (e) => {
-        if (!e.target.closest('[data-hospital-box]')) {
-          closeAllHospitalMenus();
-        }
+        if (!e.target.closest('[data-hospital-box]')) closeAllHospitalMenus();
       });
 
       // Top-level controls
@@ -2483,8 +3302,8 @@
         if (state.drawerOpen) scheduleLivePreview();
       });
 
-      el.btnWeekday.addEventListener('click', () => setDayType('Weekday'));
-      el.btnWeekend.addEventListener('click', () => setDayType('Weekend'));
+      el.btnWeekday.addEventListener('click', () => setDayType('Weekday OT'));
+      el.btnWeekend.addEventListener('click', () => setDayType('Weekend Duty'));
 
       el.btnAddTask.addEventListener('click', () => {
         state.tasks.push(createEmptyTask(state.nextTaskId++));
@@ -2494,13 +3313,16 @@
 
       el.btnSavePng.addEventListener('click', handleSavePng);
       el.btnSavePdf.addEventListener('click', handleSavePdf);
+      el.btnSaveExcel.addEventListener('click', handleSaveExcel);
       el.btnAddLog.addEventListener('click', handleAddLog);
 
       el.btnExportData.addEventListener('click', () => {
         const dateStr = el.date.value || state.date;
+        const prefix = getFilenamePrefix();
         const payload = {
           app: 'OT Work Record',
           version: APP_VERSION,
+          profile: { ...state.profile },
           exportedAt: new Date().toISOString(),
           records: sortRecordsChronologically(state.records)
         };
@@ -2508,7 +3330,7 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'OT-work-data-' + dateStr + '.json';
+        a.download = prefix + 'OT-work-data-' + dateStr + '.json';
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
@@ -2535,7 +3357,16 @@
               showToast('Invalid OT data file format');
               return;
             }
-            state.records = imported;
+            if (parsed && parsed.profile && typeof parsed.profile === 'object') {
+              state.profile.name = String(parsed.profile.name || state.profile.name);
+              state.profile.surname = String(parsed.profile.surname || state.profile.surname);
+              state.profile.nickname = String(parsed.profile.nickname || state.profile.nickname);
+              el.userName.value = state.profile.name;
+              el.userSurname.value = state.profile.surname;
+              el.userNickname.value = state.profile.nickname;
+              saveProfile();
+            }
+            state.records = imported.map((r) => ({ ...r, dayType: normalizeDayType(r.dayType) }));
             saveRecords();
             renderHistory();
             if (state.drawerOpen) renderLiveExportPreview();
@@ -2598,17 +3429,22 @@
             .filter((p) => p.blob)
             .map((p) => new File([p.blob], p.filename, { type: 'image/png' }));
           const shared = await triggerNativeShareFiles(files, 'OT Work Record');
-          if (!shared) {
-            showToast('Press and hold each image to Save to Photos, or tap Download');
-          }
+          if (!shared) showToast('Press and hold each image to Save to Photos, or tap Download');
+        } else if (state.exportAsset.mode === 'excel') {
+          const mime = state.exportAsset.pdfFilename.endsWith('.xlsx')
+            ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            : 'application/vnd.ms-excel';
+          const files = state.exportAsset.pdfBlob
+            ? [new File([state.exportAsset.pdfBlob], state.exportAsset.pdfFilename, { type: mime })]
+            : [];
+          const shared = await triggerNativeShareFiles(files, state.exportAsset.pdfFilename);
+          if (!shared) showToast('Tap Download Excel (.xlsx) to save the file');
         } else {
           const files = state.exportAsset.pdfBlob
             ? [new File([state.exportAsset.pdfBlob], state.exportAsset.pdfFilename, { type: 'application/pdf' })]
             : [];
           const shared = await triggerNativeShareFiles(files, state.exportAsset.pdfFilename);
-          if (!shared) {
-            showToast('Tap Download PDF to save the file');
-          }
+          if (!shared) showToast('Tap Download PDF to save the file');
         }
       });
 
@@ -2637,52 +3473,53 @@
       // Step-by-step Animated Instructions Modal
       const INSTRUCTION_STEPS = [
         {
-          title: '1. Pick Date & Day Type',
-          desc: 'Choose the work date at the top right, then select Weekday or Weekend. Your exported preview automatically separates Weekday and Weekend into clean groups.',
-          visual: `
-            <div class="w-full max-w-xs space-y-3">
-              <div class="flex items-center justify-between bg-[#0f1d3d] border border-[#2d4882] rounded-lg px-3 py-2">
-                <span class="text-xs font-bold text-white">OT Work Record</span>
-                <span class="text-[11px] font-semibold text-blue-200 bg-[#152752] border border-blue-400/50 rounded px-2 py-0.5 anim-float">2026-11-29</span>
-              </div>
-              <div class="flex items-center justify-center gap-3">
-                <span class="px-4 py-1.5 rounded-lg border-2 border-blue-400 bg-[#172e63] text-xs font-bold text-white anim-pulse-blue">Weekday</span>
-                <span class="px-4 py-1.5 rounded-lg border border-[#243b6b] text-xs font-semibold text-blue-300/70">Weekend</span>
-              </div>
-            </div>
-          `
-        },
-        {
-          title: '2. Select Work Types & Hospital',
-          desc: 'Tap one or more types (FU, Clinic, Implant, MRI, or Others to type your own), then search or type any Hospital Name. Selections join automatically (e.g. Chaopraya FU+Implant).',
+          title: '1. Enter Name, Date & Duty Type',
+          desc: 'Type your Name, Surname, and Nickname (shown centered at the top of your exported PDF/PNG and used as filename prefix), then pick Weekday OT or Weekend Duty.',
           visual: `
             <div class="w-full max-w-xs space-y-2.5">
-              <div class="flex flex-wrap gap-1.5 justify-center">
-                <span class="px-2 py-0.5 rounded-md bg-blue-600 border border-blue-300 text-[11px] font-bold text-white anim-pulse-blue">FU</span>
-                <span class="px-2 py-0.5 rounded-md bg-[#0f1d3d] border border-[#2d4882] text-[11px] text-blue-300/70">Clinic</span>
-                <span class="px-2 py-0.5 rounded-md bg-blue-600 border border-blue-300 text-[11px] font-bold text-white anim-pulse-blue">Implant</span>
-                <span class="px-2 py-0.5 rounded-md bg-[#0f1d3d] border border-[#2d4882] text-[11px] text-blue-300/70">MRI</span>
+              <div class="grid grid-cols-3 gap-1.5 text-[10px]">
+                <span class="bg-[#0f1d3d] border border-blue-400/50 rounded px-2 py-1 text-white text-center">Name</span>
+                <span class="bg-[#0f1d3d] border border-[#2d4882] rounded px-2 py-1 text-blue-200 text-center">Surname</span>
+                <span class="bg-[#0f1d3d] border border-[#2d4882] rounded px-2 py-1 text-blue-200 text-center">(Nick)</span>
               </div>
-              <div class="bg-[#0f1d3d] border border-blue-400/60 rounded-lg px-3 py-2 flex items-center justify-between">
-                <span class="text-xs font-semibold text-white">Chaopraya</span>
-                <span class="text-[10px] text-blue-300">▼</span>
+              <div class="flex items-center justify-center gap-2.5">
+                <span class="px-3 py-1.5 rounded-lg border-2 border-blue-400 bg-[#172e63] text-xs font-bold text-white anim-pulse-blue">Weekday OT</span>
+                <span class="px-3 py-1.5 rounded-lg border border-amber-400/50 text-xs font-semibold text-amber-200">Weekend Duty</span>
               </div>
-              <div class="text-center text-[11px] font-semibold text-emerald-400 anim-float">→ Chaopraya FU+Implant</div>
             </div>
           `
         },
         {
-          title: '3. Enter Timings, Exclude (✕) & Deduct',
-          desc: 'Type Hr and Min for each step. Tick any white square (✕) to exclude a timing you do not need, or tick Deducted time to subtract break/extra hours (shown in red in the preview).',
+          title: '2. Work Type, Implant / Revise & Hospital',
+          desc: 'Choose Implant or Replacement to pick Device (PPM, ICD, CRT, CRT-D, Micra AV/VR, EV-ICD, +Other) and optional +Model, or choose Revise for Pocket (+Model) / Lead (+A, +RV, +LV Lead).',
+          visual: `
+            <div class="w-full max-w-xs space-y-2">
+              <div class="flex flex-wrap gap-1.5 justify-center">
+                <span class="px-2 py-0.5 rounded-md bg-blue-600 border border-blue-300 text-[11px] font-bold text-white anim-pulse-blue">Implant</span>
+                <span class="px-2 py-0.5 rounded-md bg-[#0f1d3d] border border-[#2d4882] text-[11px] text-blue-300/70">Replacement</span>
+                <span class="px-2 py-0.5 rounded-md bg-[#0f1d3d] border border-[#2d4882] text-[11px] text-blue-300/70">Revise</span>
+              </div>
+              <div class="flex flex-wrap gap-1.5 justify-center">
+                <span class="px-2 py-0.5 rounded bg-sky-600 text-[10px] font-bold text-white">Micra</span>
+                <span class="px-2 py-0.5 rounded bg-sky-600 text-[10px] font-bold text-white">Micra AV</span>
+                <span class="px-2 py-0.5 rounded bg-[#0f1d3d] border border-sky-400/50 text-[10px] text-sky-200">+ Model</span>
+              </div>
+              <div class="text-center text-[11px] font-semibold text-emerald-400 anim-float">Chaopraya · Micra (Micra AV)</div>
+            </div>
+          `
+        },
+        {
+          title: '3. Enter AM/PM Timings & Deducted Time',
+          desc: 'Type 12-hour times (HH:MM) and tap AM or PM. Weekday hours between 8:00 AM and 5:00 PM show an overlap notice without deducting time; tick Deducted time only if you want to subtract hours.',
           visual: `
             <div class="w-full max-w-xs space-y-2 bg-[#0f1d3d] border border-[#243b6b] rounded-xl p-3">
               <div class="flex items-center justify-between text-xs">
-                <span class="flex items-center gap-2 text-blue-100"><span class="w-3.5 h-3.5 border-2 border-white rounded-sm inline-block"></span>Travel Start</span>
-                <span class="font-bold text-white">17 : 30</span>
+                <span class="text-blue-100">Start Site Time</span>
+                <span class="font-bold text-white">05 : 30 <span class="bg-blue-600 px-1.5 py-0.5 rounded text-[10px]">PM</span></span>
               </div>
               <div class="flex items-center justify-between text-xs">
-                <span class="flex items-center gap-2 text-blue-300/60 line-through"><span class="w-3.5 h-3.5 border-2 border-white rounded-sm inline-flex items-center justify-center text-[10px] font-bold text-white anim-check-pop">✕</span>Travel End</span>
-                <span class="text-blue-300/40">Excluded</span>
+                <span class="text-blue-100">Finish Site Time</span>
+                <span class="font-bold text-white">09 : 00 <span class="bg-blue-600 px-1.5 py-0.5 rounded text-[10px]">PM</span></span>
               </div>
               <div class="flex items-center justify-between text-[11px] pt-1 border-t border-[#243b6b]">
                 <span class="text-rose-400 font-semibold anim-check-pop">deducted time (0h 30m)</span>
@@ -2693,7 +3530,7 @@
         },
         {
           title: '4. Add Works & Log Your Day',
-          desc: 'Have multiple hospital visits in one day? Tap + Add another task / work, then tap + Log Day. Your Saved OT History automatically sorts dates from earliest to latest.',
+          desc: 'Tap + Add another task / work for multiple tasks on the same day, then tap + Log Day. Saved OT History automatically sorts dates from earliest to latest.',
           visual: `
             <div class="w-full max-w-xs space-y-2">
               <div class="flex items-center justify-center gap-2">
@@ -2701,15 +3538,15 @@
                 <span class="px-3 py-1 rounded-lg bg-emerald-600 text-[11px] font-bold text-white anim-pulse-blue">+ Log Day</span>
               </div>
               <div class="bg-[#0f1d3d] border border-[#243b6b] rounded-lg p-2 space-y-1 text-[10px]">
-                <div class="flex justify-between text-blue-200"><span>2026-11-27 · Weekday</span><span class="text-emerald-400 font-bold">2h 30m</span></div>
-                <div class="flex justify-between text-white font-semibold"><span>2026-11-29 · Weekend</span><span class="text-emerald-400 font-bold">4h 00m</span></div>
+                <div class="flex justify-between text-blue-200"><span>2026-11-28 · Weekday OT</span><span class="text-emerald-400 font-bold">2h 30m</span></div>
+                <div class="flex justify-between text-white font-semibold"><span>2026-11-29 · Weekend Duty</span><span class="text-emerald-400 font-bold">4h 00m</span></div>
               </div>
             </div>
           `
         },
         {
           title: '5. Swipe Preview & Save PDF / PNG',
-          desc: 'Hold and swipe the white-blue Preview tab on the right edge to inspect your formatted table (up to 10 works per page), then tap Save pdf or Save png. to export.',
+          desc: 'Hold and swipe the white-blue Preview tab on the right edge to view Weekday OT and Weekend Duty grouped on the same page (max 10 works per page), then tap Save pdf or Save png.',
           visual: `
             <div class="w-full max-w-xs h-32 relative rounded-xl bg-[#0f1d3d] border border-[#243b6b] overflow-hidden flex items-center">
               <div class="pl-3 text-[10px] text-blue-300/60">OT Form</div>
@@ -2731,7 +3568,7 @@
         },
         {
           title: '6. Backup & Import Your Data File',
-          desc: 'Use the smaller Download data file button to save a backup of all your logged OT records, and tap Import file anytime later to upload it back and restore your entire history.',
+          desc: 'Use the smaller Download data file button to save a backup of all your logged OT records (prefixed with your Name), and tap Import file anytime later to restore your entire history.',
           visual: `
             <div class="w-full max-w-xs space-y-3 text-center">
               <div class="flex items-center justify-center gap-2.5">
@@ -2739,7 +3576,7 @@
                 <span class="px-3 py-1.5 rounded-lg bg-[#152752] border border-sky-400/60 text-[11px] font-semibold text-sky-200 anim-float">Import file</span>
               </div>
               <div class="bg-[#0f1d3d] border border-[#243b6b] rounded-lg px-3 py-2 text-[10px] text-blue-200/85">
-                OT-work-data.json → restores all Saved OT History
+                Name_OT-work-data.json → restores all Saved OT History
               </div>
             </div>
           `
@@ -2747,7 +3584,6 @@
       ];
 
       let instStep = 0;
-
       function renderInstructionStep() {
         const step = INSTRUCTION_STEPS[instStep];
         el.instStepCounter.textContent = 'Step ' + (instStep + 1) + ' of ' + INSTRUCTION_STEPS.length;
@@ -2781,18 +3617,11 @@
         if (e.target === el.instructionsModal) closeInstructionsModal();
       });
       el.btnInstPrev.addEventListener('click', () => {
-        if (instStep > 0) {
-          instStep--;
-          renderInstructionStep();
-        }
+        if (instStep > 0) { instStep--; renderInstructionStep(); }
       });
       el.btnInstNext.addEventListener('click', () => {
-        if (instStep < INSTRUCTION_STEPS.length - 1) {
-          instStep++;
-          renderInstructionStep();
-        } else {
-          closeInstructionsModal();
-        }
+        if (instStep < INSTRUCTION_STEPS.length - 1) { instStep++; renderInstructionStep(); }
+        else closeInstructionsModal();
       });
       el.instDots.addEventListener('click', (e) => {
         const dot = e.target.closest('[data-inst-dot]');
@@ -2801,10 +3630,11 @@
         renderInstructionStep();
       });
 
-      // Init — keep Home Screen / Export / Preview closed, but show Instructions on first open, refresh/reopen, and new updates
+      // Init
       closeModal();
       closeExportModal();
       closePreviewDrawer();
+      loadProfile();
       loadRecords();
       renderTasks();
       renderHistory();
@@ -2812,9 +3642,7 @@
       let isNewUpdate = false;
       try {
         const prevVersion = localStorage.getItem(VERSION_KEY);
-        if (prevVersion && prevVersion !== APP_VERSION) {
-          isNewUpdate = true;
-        }
+        if (prevVersion && prevVersion !== APP_VERSION) isNewUpdate = true;
         localStorage.setItem(VERSION_KEY, APP_VERSION);
       } catch (e) {
         // Ignore storage errors
