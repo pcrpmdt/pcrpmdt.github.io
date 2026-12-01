@@ -494,7 +494,7 @@
               aria-pressed="false"
               class="text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/50 rounded-lg px-3 py-1.5 transition cursor-pointer"
             >
-              ส่งไม้ · This Weekend
+              This Weekend
             </button>
             <button
               type="button"
@@ -512,10 +512,10 @@
             </button>
             <button
               type="button"
-              id="btn-board-supervisor"
+              id="btn-board-reviewer"
               class="text-xs font-semibold bg-[#152752] hover:bg-[#1e3770] text-blue-200 border border-blue-400/40 rounded-lg px-3 py-1.5 transition cursor-pointer"
             >
-              🔒 Supervisor Mode
+              🔒 Review Mode
             </button>
             <button
               type="button"
@@ -587,7 +587,7 @@
                 <th class="py-2.5 px-3">Timings</th>
                 <th class="py-2.5 px-3 text-right">Net OT</th>
                 <th class="py-2.5 px-3 text-center">Status</th>
-                <th id="th-supervisor-actions" class="hidden py-2.5 px-3 text-center">Review</th>
+                <th id="th-reviewer-actions" class="hidden py-2.5 px-3 text-center">Review</th>
               </tr>
             </thead>
             <tbody id="board-table-body" class="divide-y divide-[#243b6b]/70 text-blue-100">
@@ -844,7 +844,7 @@
       const SUPABASE_URL = 'https://hhbjcqwdmjpmoijspbnn.supabase.co';
       const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhoYmpjcXdkbWpwbW9panNwYm5uIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMDk4MzMsImV4cCI6MjExMTY4NTgzM30.aAJxb_wTmnX3jSiH31hYPJbAlbZLpMuCL2B3QaT6Eu0';
       const TEAM_LIST = ['Team 1', 'Team 2', 'Team 3', 'Team 4', 'Team 5', 'Other'];
-      const SUPERVISOR_PIN = '1234';
+      const REVIEWER_PIN = '1234';
       // Pay period start day: 1 = 1st to end of month (e.g., Dec 1–31).
       // Change to 21 for custom cut-off (e.g., Nov 21 – Dec 20).
       const PAY_PERIOD_START_DAY = 1;
@@ -3844,7 +3844,7 @@
       const boardState = {
         rows: [],
         loading: false,
-        supervisorUnlocked: false,
+        reviewerUnlocked: false,
         activeTab: 'form',
         weekendToggleActive: false,
         preWeekendSnapshot: null,
@@ -3861,7 +3861,7 @@
         btnRefresh: document.getElementById('btn-board-refresh'),
         btnWeekendQuick: document.getElementById('btn-board-weekend-quick'),
         btnResetFilters: document.getElementById('btn-board-reset-filters'),
-        btnSupervisor: document.getElementById('btn-board-supervisor'),
+        btnReviwer: document.getElementById('btn-board-reviewer'),
         btnMasterExcel: document.getElementById('btn-board-master-excel'),
         filterPeriod: document.getElementById('filter-period'),
         filterTeam: document.getElementById('filter-team'),
@@ -3874,7 +3874,7 @@
         statStaff: document.getElementById('stat-staff'),
         statHours: document.getElementById('stat-hours'),
         statStatus: document.getElementById('stat-status'),
-        thActions: document.getElementById('th-supervisor-actions'),
+        thActions: document.getElementById('th-reviewer-actions'),
         tbody: document.getElementById('board-table-body')
       };
 
@@ -3946,12 +3946,12 @@
         if (!boardEl.btnWeekendQuick) return;
         if (boardState.weekendToggleActive) {
           boardEl.btnWeekendQuick.setAttribute('aria-pressed', 'true');
-          boardEl.btnWeekendQuick.textContent = '✓ ส่งไม้ · This Weekend (ON)';
+          boardEl.btnWeekendQuick.textContent = '✓ This Weekend (ON)';
           boardEl.btnWeekendQuick.className =
             'text-xs font-bold bg-amber-400 hover:bg-amber-300 text-[#0b1530] border border-amber-200 rounded-lg px-3 py-1.5 transition cursor-pointer shadow-md shadow-amber-950/50';
         } else {
           boardEl.btnWeekendQuick.setAttribute('aria-pressed', 'false');
-          boardEl.btnWeekendQuick.textContent = 'ส่งไม้ · This Weekend';
+          boardEl.btnWeekendQuick.textContent = 'This Weekend';
           boardEl.btnWeekendQuick.className =
             'text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/50 rounded-lg px-3 py-1.5 transition cursor-pointer';
         }
@@ -4074,17 +4074,17 @@
         boardEl.statStatus.textContent =
           approvedCount + ' ✓ · ' + pendingCount + ' ⏳' + (flaggedCount > 0 ? ' · ' + flaggedCount + ' ⚑' : '');
 
-        if (boardState.supervisorUnlocked) {
+        if (boardState.reviewerUnlocked) {
           boardEl.thActions.classList.remove('hidden');
-          boardEl.btnSupervisor.textContent = '🔓 Supervisor Unlocked';
-          boardEl.btnSupervisor.className = 'text-xs font-semibold bg-emerald-600/25 hover:bg-emerald-600/35 text-emerald-200 border border-emerald-400/50 rounded-lg px-3 py-1.5 transition cursor-pointer';
+          boardEl.btnReviewer.textContent = '🔓 Review Mode Unlocked';
+          boardEl.btnReviewer.className = 'text-xs font-semibold bg-emerald-600/25 hover:bg-emerald-600/35 text-emerald-200 border border-emerald-400/50 rounded-lg px-3 py-1.5 transition cursor-pointer';
         } else {
           boardEl.thActions.classList.add('hidden');
-          boardEl.btnSupervisor.textContent = '🔒 Supervisor Mode';
-          boardEl.btnSupervisor.className = 'text-xs font-semibold bg-[#152752] hover:bg-[#1e3770] text-blue-200 border border-blue-400/40 rounded-lg px-3 py-1.5 transition cursor-pointer';
+          boardEl.btnReviewer.textContent = '🔒 Review Mode';
+          boardEl.btnReviewer.className = 'text-xs font-semibold bg-[#152752] hover:bg-[#1e3770] text-blue-200 border border-blue-400/40 rounded-lg px-3 py-1.5 transition cursor-pointer';
         }
 
-        const colSpan = boardState.supervisorUnlocked ? 8 : 7;
+        const colSpan = boardState.reviewerUnlocked ? 8 : 7;
         if (boardState.loading) {
           boardEl.tbody.innerHTML = `<tr><td colspan="${colSpan}" class="py-8 text-center text-blue-300">Loading live team records...</td></tr>`;
           return;
@@ -4123,7 +4123,7 @@
               ? `<div>Travel: ${escapeHtml(r.travel_start || '—')} → ${escapeHtml(r.travel_end || '—')}</div><div>Site: ${escapeHtml(r.start_site || '—')} → ${escapeHtml(r.finish_site || '—')}</div>`
               : `<div>Site: ${escapeHtml(r.start_site || '—')} → ${escapeHtml(r.finish_site || '—')}</div>`;
 
-            const actionCell = boardState.supervisorUnlocked
+            const actionCell = boardState.reviewerUnlocked
               ? `<td class="py-2.5 px-3 text-center whitespace-nowrap">
                   <div class="inline-flex items-center gap-1">
                     <button type="button" data-sup-action="Approved" data-row-id="${r.id}" title="Approve" class="px-2 py-1 rounded bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-200 text-[11px] font-bold cursor-pointer">✓</button>
@@ -4448,7 +4448,7 @@
           }
         });
 
-        // Subtle footnote for supervisor
+        // Subtle footnote for reviewer
         wsSum.addRow([]);
         const noteRow = wsSum.addRow(['', 'Note: Weekend Duty & Weekday OT are formatted for THB amounts (left blank for now). TOTAL auto-sums when values are entered.']);
         wsSum.mergeCells(noteRow.number, 2, noteRow.number, 6);
@@ -4776,7 +4776,7 @@
         boardState.weekendToggleActive = true;
         updateWeekendToggleButton();
         renderTeamBoard();
-        showToast('ส่งไม้ ON: ' + formatLocalYMD(sat) + ' to ' + formatLocalYMD(sun) + ' (tap again to turn off)');
+        showToast('ON: ' + formatLocalYMD(sat) + ' to ' + formatLocalYMD(sun) + ' (tap again to turn off)');
       });
 
       boardEl.btnResetFilters.addEventListener('click', () => {
@@ -4803,18 +4803,18 @@
         renderTeamBoard();
       });
 
-      boardEl.btnSupervisor.addEventListener('click', () => {
-        if (boardState.supervisorUnlocked) {
-          boardState.supervisorUnlocked = false;
+      boardEl.btnReviewer.addEventListener('click', () => {
+        if (boardState.reviewerUnlocked) {
+          boardState.reviewerUnlocked = false;
           renderTeamBoard();
-          showToast('Supervisor Mode locked');
+          showToast('Review Mode locked');
           return;
         }
-        const entered = window.prompt('Enter Supervisor PIN:');
-        if (entered === SUPERVISOR_PIN) {
-          boardState.supervisorUnlocked = true;
+        const entered = window.prompt('Enter Reviewer PIN:');
+        if (entered === REVIEWER_PIN) {
+          boardState.reviewerUnlocked = true;
           renderTeamBoard();
-          showToast('Supervisor Mode unlocked');
+          showToast('Review Mode unlocked');
         } else if (entered !== null) {
           showToast('Incorrect PIN');
         }
@@ -4850,7 +4850,7 @@
 
       boardEl.tbody.addEventListener('click', async (e) => {
         const btn = e.target.closest('[data-sup-action]');
-        if (!btn || !boardState.supervisorUnlocked || !supabaseClient) return;
+        if (!btn || !boardState.reviewerUnlocked || !supabaseClient) return;
         const action = btn.getAttribute('data-sup-action');
         const rowId = Number(btn.getAttribute('data-row-id'));
         if (!rowId) return;
