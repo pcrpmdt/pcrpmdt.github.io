@@ -300,39 +300,52 @@
         </div>
       </div>
 
-      <!-- User Identity Row (Name, Surname, Nickname, Team) ABOVE Weekday OT / Weekend Duty -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-5">
-        <input
-          id="user-name"
-          type="text"
-          maxlength="40"
-          placeholder="Name"
-          aria-label="Name"
-          class="text-xs sm:text-sm font-medium text-white placeholder-blue-300/45 bg-[#0b1530] border border-[#2d4882] rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
-        />
-        <input
-          id="user-surname"
-          type="text"
-          maxlength="40"
-          placeholder="Surname"
-          aria-label="Surname"
-          class="text-xs sm:text-sm font-medium text-white placeholder-blue-300/45 bg-[#0b1530] border border-[#2d4882] rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
-        />
-        <input
-          id="user-nickname"
-          type="text"
-          maxlength="30"
-          placeholder="Nickname"
-          aria-label="Nickname"
-          class="text-xs sm:text-sm font-medium text-white placeholder-blue-300/45 bg-[#0b1530] border border-[#2d4882] rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
-        />
-        <select
-          id="user-team"
-          aria-label="Team"
-          class="text-xs sm:text-sm font-medium text-white bg-[#0b1530] border border-[#2d4882] rounded-xl px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400 cursor-pointer"
-        >
-          <option value="">Select Team...</option>
-        </select>
+      <!-- User Identity Rows (Name, Surname, Nickname / ID, Team) ABOVE Weekday OT / Weekend Duty -->
+      <div class="space-y-2 mb-5">
+        <div class="grid grid-cols-3 gap-2">
+          <input
+            id="user-name"
+            type="text"
+            maxlength="40"
+            placeholder="Name"
+            aria-label="Name"
+            class="text-xs sm:text-sm font-medium text-white placeholder-blue-300/45 bg-[#0b1530] border border-[#2d4882] rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
+          />
+          <input
+            id="user-surname"
+            type="text"
+            maxlength="40"
+            placeholder="Surname"
+            aria-label="Surname"
+            class="text-xs sm:text-sm font-medium text-white placeholder-blue-300/45 bg-[#0b1530] border border-[#2d4882] rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
+          />
+          <input
+            id="user-nickname"
+            type="text"
+            maxlength="30"
+            placeholder="Nickname *"
+            aria-label="Nickname"
+            class="text-xs sm:text-sm font-medium text-white placeholder-blue-300/45 bg-[#0b1530] border border-[#2d4882] rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
+          />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <input
+            id="user-id"
+            type="text"
+            maxlength="30"
+            placeholder="ID (local only)"
+            aria-label="Employee ID (local only)"
+            class="text-xs sm:text-sm font-medium text-white placeholder-blue-300/45 bg-[#0b1530] border border-[#2d4882] rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
+          />
+          <select
+            id="user-team"
+            aria-label="Team"
+            class="text-xs sm:text-sm font-medium text-white bg-[#0b1530] border border-[#2d4882] rounded-xl px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400 cursor-pointer"
+          >
+            <option value="">Select Team... *</option>
+          </select>
+        </div>
+        <p class="text-[11px] text-blue-300/70 pl-1">Privacy: Only Nickname &amp; Team are sent to the Live Team Board. Name, Surname &amp; ID stay on your device only.</p>
       </div>
 
       <!-- Weekday OT / Weekend Duty Selector -->
@@ -478,9 +491,17 @@
             <button
               type="button"
               id="btn-board-weekend-quick"
+              aria-pressed="false"
               class="text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/50 rounded-lg px-3 py-1.5 transition cursor-pointer"
             >
               ส่งไม้ · This Weekend
+            </button>
+            <button
+              type="button"
+              id="btn-board-reset-filters"
+              class="text-xs font-semibold bg-[#152752] hover:bg-[#1e3770] text-blue-200 border border-[#2d4882] rounded-lg px-3 py-1.5 transition cursor-pointer"
+            >
+              ↺ Reset Filters
             </button>
             <button
               type="button"
@@ -506,26 +527,32 @@
           </div>
         </div>
 
-        <!-- Filters Grid -->
-        <div class="grid grid-cols-2 sm:grid-cols-6 gap-2">
-          <select id="filter-team" aria-label="Filter by team" class="text-xs font-medium text-white bg-[#0b1530] border border-[#2d4882] rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400">
-            <option value="">All Teams</option>
-          </select>
-          <select id="filter-daytype" aria-label="Filter by duty type" class="text-xs font-medium text-white bg-[#0b1530] border border-[#2d4882] rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400">
-            <option value="">All Duty Types</option>
-            <option value="Weekday OT">Weekday OT</option>
-            <option value="Weekend Duty">Weekend Duty</option>
-          </select>
-          <select id="filter-status" aria-label="Filter by status" class="text-xs font-medium text-white bg-[#0b1530] border border-[#2d4882] rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400">
-            <option value="">All Status</option>
-            <option value="Pending">Pending</option>
-            <option value="Approved">Approved</option>
-            <option value="Flagged">Flagged</option>
-            <option value="AutoFlag">Auto-Flagged Only</option>
-          </select>
-          <input id="filter-date-from" type="date" aria-label="From date" class="text-xs font-medium text-blue-100 bg-[#0b1530] border border-[#2d4882] rounded-lg px-2 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400" />
-          <input id="filter-date-to" type="date" aria-label="To date" class="text-xs font-medium text-blue-100 bg-[#0b1530] border border-[#2d4882] rounded-lg px-2 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400" />
-          <input id="filter-search" type="text" placeholder="Search name / hospital..." aria-label="Search team board" class="col-span-2 sm:col-span-1 text-xs font-medium text-white placeholder-blue-300/45 bg-[#0b1530] border border-[#2d4882] rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400" />
+        <!-- Filters Grid (Pay Period + Team / Duty / Status + Date Range & Search) -->
+        <div class="space-y-2">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <select id="filter-period" aria-label="Pay period" class="col-span-2 sm:col-span-1 text-xs font-semibold text-blue-100 bg-[#152752] border border-blue-400/50 rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400 cursor-pointer">
+            </select>
+            <select id="filter-team" aria-label="Filter by team" class="text-xs font-medium text-white bg-[#0b1530] border border-[#2d4882] rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400">
+              <option value="">All Teams</option>
+            </select>
+            <select id="filter-daytype" aria-label="Filter by duty type" class="text-xs font-medium text-white bg-[#0b1530] border border-[#2d4882] rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400">
+              <option value="">All Duty Types</option>
+              <option value="Weekday OT">Weekday OT</option>
+              <option value="Weekend Duty">Weekend Duty</option>
+            </select>
+            <select id="filter-status" aria-label="Filter by status" class="col-span-2 sm:col-span-1 text-xs font-medium text-white bg-[#0b1530] border border-[#2d4882] rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400">
+              <option value="">All Status</option>
+              <option value="Pending">Pending</option>
+              <option value="Approved">Approved</option>
+              <option value="Flagged">Flagged</option>
+              <option value="AutoFlag">Auto-Flagged Only</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <input id="filter-date-from" type="date" aria-label="From date" class="text-xs font-medium text-blue-100 bg-[#0b1530] border border-[#2d4882] rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400" />
+            <input id="filter-date-to" type="date" aria-label="To date" class="text-xs font-medium text-blue-100 bg-[#0b1530] border border-[#2d4882] rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400" />
+            <input id="filter-search" type="text" placeholder="Search nickname / hospital..." aria-label="Search team board" class="col-span-2 sm:col-span-1 text-xs font-medium text-white placeholder-blue-300/45 bg-[#0b1530] border border-[#2d4882] rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400" />
+          </div>
         </div>
 
         <!-- Live Stats Strip -->
@@ -554,7 +581,7 @@
             <thead>
               <tr class="bg-[#172e63] text-blue-100 text-[11px] uppercase tracking-wider">
                 <th class="py-2.5 px-3">Date</th>
-                <th class="py-2.5 px-3">Team / Staff</th>
+                <th class="py-2.5 px-3">Team / Nickname</th>
                 <th class="py-2.5 px-3">Type</th>
                 <th class="py-2.5 px-3">Hospital / Work</th>
                 <th class="py-2.5 px-3">Timings</th>
@@ -812,12 +839,15 @@
   <script>
     (function () {
       // ============================================================
-      // EDIT YOUR SETTINGS HERE (Supabase + Teams + Supervisor PIN)
+      // EDIT YOUR SETTINGS HERE (Supabase + Teams + PIN + Pay Period)
       // ============================================================
       const SUPABASE_URL = 'https://hhbjcqwdmjpmoijspbnn.supabase.co';
       const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhoYmpjcXdkbWpwbW9panNwYm5uIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMDk4MzMsImV4cCI6MjExMTY4NTgzM30.aAJxb_wTmnX3jSiH31hYPJbAlbZLpMuCL2B3QaT6Eu0';
       const TEAM_LIST = ['Team 1', 'Team 2', 'Team 3', 'Team 4', 'Team 5', 'Other'];
       const SUPERVISOR_PIN = '1234';
+      // Pay period start day: 1 = 1st to end of month (e.g., Dec 1–31).
+      // Change to 21 for custom cut-off (e.g., Nov 21 – Dec 20).
+      const PAY_PERIOD_START_DAY = 1;
       // ============================================================
 
       const supabaseClient =
@@ -1016,7 +1046,7 @@
       const state = {
         date: new Date().toISOString().slice(0, 10),
         dayType: 'Weekday OT',
-        profile: { name: '', surname: '', nickname: '', team: '' },
+        profile: { name: '', surname: '', nickname: '', staffId: '', team: '' },
         nextTaskId: 2,
         tasks: [createEmptyTask(1)],
         records: [],
@@ -1035,6 +1065,7 @@
         userName: document.getElementById('user-name'),
         userSurname: document.getElementById('user-surname'),
         userNickname: document.getElementById('user-nickname'),
+        userId: document.getElementById('user-id'),
         userTeam: document.getElementById('user-team'),
         btnWeekday: document.getElementById('btn-weekday'),
         btnWeekend: document.getElementById('btn-weekend'),
@@ -1108,6 +1139,7 @@
               state.profile.name = String(p.name || '');
               state.profile.surname = String(p.surname || '');
               state.profile.nickname = String(p.nickname || '');
+              state.profile.staffId = String(p.staffId || '');
               state.profile.team = String(p.team || '');
             }
           }
@@ -1117,6 +1149,7 @@
         el.userName.value = state.profile.name;
         el.userSurname.value = state.profile.surname;
         el.userNickname.value = state.profile.nickname;
+        if (el.userId) el.userId.value = state.profile.staffId;
         if (el.userTeam) el.userTeam.value = state.profile.team;
       }
 
@@ -1132,11 +1165,15 @@
         const n = state.profile.name.trim();
         const s = state.profile.surname.trim();
         const nick = state.profile.nickname.trim();
+        const sid = (state.profile.staffId || '').trim();
         const full = [n, s].filter(Boolean).join(' ');
-        if (full && nick) return full + ' (' + nick + ')';
-        if (full) return full;
-        if (nick) return '(' + nick + ')';
-        return '';
+        let base = '';
+        if (full && nick) base = full + ' (' + nick + ')';
+        else if (full) base = full;
+        else if (nick) base = '(' + nick + ')';
+        if (base && sid) return base + ' · ID: ' + sid;
+        if (sid) return 'ID: ' + sid;
+        return base;
       }
 
       function getFilenamePrefix() {
@@ -3133,8 +3170,10 @@
       [
         [el.userName, 'name'],
         [el.userSurname, 'surname'],
-        [el.userNickname, 'nickname']
+        [el.userNickname, 'nickname'],
+        [el.userId, 'staffId']
       ].forEach(([inputEl, key]) => {
+        if (!inputEl) return;
         inputEl.addEventListener('input', () => {
           state.profile[key] = inputEl.value;
           saveProfile();
@@ -3526,9 +3565,13 @@
               state.profile.name = String(parsed.profile.name || state.profile.name);
               state.profile.surname = String(parsed.profile.surname || state.profile.surname);
               state.profile.nickname = String(parsed.profile.nickname || state.profile.nickname);
+              state.profile.staffId = String(parsed.profile.staffId || state.profile.staffId || '');
+              state.profile.team = String(parsed.profile.team || state.profile.team || '');
               el.userName.value = state.profile.name;
               el.userSurname.value = state.profile.surname;
               el.userNickname.value = state.profile.nickname;
+              if (el.userId) el.userId.value = state.profile.staffId;
+              if (el.userTeam) el.userTeam.value = state.profile.team;
               saveProfile();
             }
             state.records = imported.map((r) => ({ ...r, dayType: normalizeDayType(r.dayType) }));
@@ -3802,7 +3845,10 @@
         rows: [],
         loading: false,
         supervisorUnlocked: false,
-        activeTab: 'form'
+        activeTab: 'form',
+        weekendToggleActive: false,
+        preWeekendSnapshot: null,
+        currentPeriodValue: ''
       };
 
       const boardEl = {
@@ -3814,8 +3860,10 @@
         btnSubmitTeam: document.getElementById('btn-submit-team'),
         btnRefresh: document.getElementById('btn-board-refresh'),
         btnWeekendQuick: document.getElementById('btn-board-weekend-quick'),
+        btnResetFilters: document.getElementById('btn-board-reset-filters'),
         btnSupervisor: document.getElementById('btn-board-supervisor'),
         btnMasterExcel: document.getElementById('btn-board-master-excel'),
+        filterPeriod: document.getElementById('filter-period'),
         filterTeam: document.getElementById('filter-team'),
         filterDayType: document.getElementById('filter-daytype'),
         filterStatus: document.getElementById('filter-status'),
@@ -3829,6 +3877,98 @@
         thActions: document.getElementById('th-supervisor-actions'),
         tbody: document.getElementById('board-table-body')
       };
+
+      const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+      function formatLocalYMD(d) {
+        return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+      }
+
+      function buildPayPeriodOptions(startDay, count) {
+        const sDay = Math.max(1, Math.min(28, Number(startDay) || 1));
+        const today = new Date();
+        const periods = [];
+
+        if (sDay === 1) {
+          for (let k = 0; k < count; k++) {
+            const pStart = new Date(today.getFullYear(), today.getMonth() - k, 1);
+            const pEnd = new Date(pStart.getFullYear(), pStart.getMonth() + 1, 0);
+            const fromStr = formatLocalYMD(pStart);
+            const toStr = formatLocalYMD(pEnd);
+            const label =
+              SHORT_MONTHS[pStart.getMonth()] + ' ' + pStart.getFullYear() + (k === 0 ? ' (Current)' : '');
+            periods.push({ value: fromStr + '|' + toStr, label, fromStr, toStr });
+          }
+        } else {
+          const anchorMonthOffset = today.getDate() >= sDay ? 0 : -1;
+          for (let k = 0; k < count; k++) {
+            const pStart = new Date(today.getFullYear(), today.getMonth() + anchorMonthOffset - k, sDay);
+            const pEnd = new Date(pStart.getFullYear(), pStart.getMonth() + 1, sDay - 1);
+            const fromStr = formatLocalYMD(pStart);
+            const toStr = formatLocalYMD(pEnd);
+            const startLbl = SHORT_MONTHS[pStart.getMonth()] + ' ' + pStart.getDate();
+            const endLbl = SHORT_MONTHS[pEnd.getMonth()] + ' ' + pEnd.getDate() + ', ' + pEnd.getFullYear();
+            const label = startLbl + ' – ' + endLbl + (k === 0 ? ' (Current)' : '');
+            periods.push({ value: fromStr + '|' + toStr, label, fromStr, toStr });
+          }
+        }
+        return periods;
+      }
+
+      function applyPeriodValue(val) {
+        if (!boardEl.filterPeriod) return;
+        boardEl.filterPeriod.value = val;
+        if (val === 'ALL') {
+          boardEl.filterDateFrom.value = '';
+          boardEl.filterDateTo.value = '';
+        } else if (val && val.includes('|')) {
+          const parts = val.split('|');
+          boardEl.filterDateFrom.value = parts[0] || '';
+          boardEl.filterDateTo.value = parts[1] || '';
+        }
+      }
+
+      function populatePayPeriods() {
+        if (!boardEl.filterPeriod) return;
+        const periods = buildPayPeriodOptions(PAY_PERIOD_START_DAY, 12);
+        boardState.currentPeriodValue = periods[0].value;
+        const optsHtml =
+          periods
+            .map((p) => `<option value="${escapeHtml(p.value)}">📅 ${escapeHtml(p.label)}</option>`)
+            .join('') +
+          '<option value="ALL">All Time (All Months)</option>' +
+          '<option value="CUSTOM">Custom Date Range</option>';
+        boardEl.filterPeriod.innerHTML = optsHtml;
+        applyPeriodValue(boardState.currentPeriodValue);
+      }
+
+      function updateWeekendToggleButton() {
+        if (!boardEl.btnWeekendQuick) return;
+        if (boardState.weekendToggleActive) {
+          boardEl.btnWeekendQuick.setAttribute('aria-pressed', 'true');
+          boardEl.btnWeekendQuick.textContent = '✓ ส่งไม้ · This Weekend (ON)';
+          boardEl.btnWeekendQuick.className =
+            'text-xs font-bold bg-amber-400 hover:bg-amber-300 text-[#0b1530] border border-amber-200 rounded-lg px-3 py-1.5 transition cursor-pointer shadow-md shadow-amber-950/50';
+        } else {
+          boardEl.btnWeekendQuick.setAttribute('aria-pressed', 'false');
+          boardEl.btnWeekendQuick.textContent = 'ส่งไม้ · This Weekend';
+          boardEl.btnWeekendQuick.className =
+            'text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/50 rounded-lg px-3 py-1.5 transition cursor-pointer';
+        }
+      }
+
+      function syncPeriodDropdownFromDates() {
+        if (!boardEl.filterPeriod) return;
+        const f = boardEl.filterDateFrom.value;
+        const t = boardEl.filterDateTo.value;
+        if (!f && !t) {
+          boardEl.filterPeriod.value = 'ALL';
+          return;
+        }
+        const combined = f + '|' + t;
+        const matched = Array.from(boardEl.filterPeriod.options).some((opt) => opt.value === combined);
+        boardEl.filterPeriod.value = matched ? combined : 'CUSTOM';
+      }
 
       function populateTeamDropdowns() {
         const opts = TEAM_LIST.map((t) => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
@@ -3877,7 +4017,8 @@
         const flags = [];
         if (!row.net_ot_mins || row.net_ot_mins <= 0) flags.push('0h OT');
         if (row.net_ot_mins > 720) flags.push('>12h');
-        const dupKey = (row.work_date || '') + '|' + (row.staff_name || '').toLowerCase() + '|' + (row.hospital_work || '').toLowerCase();
+        const personKey = String(row.nickname || '').trim().toLowerCase();
+        const dupKey = (row.work_date || '') + '|' + personKey + '|' + (row.hospital_work || '').toLowerCase();
         if ((dupCountMap[dupKey] || 0) > 1) flags.push('Duplicate?');
         return flags;
       }
@@ -3892,7 +4033,8 @@
 
         const dupCountMap = {};
         boardState.rows.forEach((r) => {
-          const k = (r.work_date || '') + '|' + (r.staff_name || '').toLowerCase() + '|' + (r.hospital_work || '').toLowerCase();
+          const personKey = String(r.nickname || '').trim().toLowerCase();
+          const k = (r.work_date || '') + '|' + personKey + '|' + (r.hospital_work || '').toLowerCase();
           dupCountMap[k] = (dupCountMap[k] || 0) + 1;
         });
 
@@ -3909,7 +4051,7 @@
             if (dFrom && r.work_date < dFrom) return false;
             if (dTo && r.work_date > dTo) return false;
             if (q) {
-              const hay = [r.staff_name, r.nickname, r.team, r.hospital_work, r.work_detail, r.description]
+              const hay = [r.nickname, r.team, r.hospital_work, r.work_detail, r.description]
                 .join(' ')
                 .toLowerCase();
               if (!hay.includes(q)) return false;
@@ -3920,7 +4062,7 @@
 
       function renderTeamBoard() {
         const rows = getFilteredBoardRows();
-        const uniqueStaff = new Set(rows.map((r) => (r.staff_name || '').trim().toLowerCase()).filter(Boolean));
+        const uniqueStaff = new Set(rows.map((r) => String(r.nickname || '').trim().toLowerCase()).filter(Boolean));
         const totalMins = rows.reduce((s, r) => s + (Number(r.net_ot_mins) || 0), 0);
         const approvedCount = rows.filter((r) => r.status === 'Approved').length;
         const pendingCount = rows.filter((r) => !r.status || r.status === 'Pending').length;
@@ -3995,7 +4137,7 @@
               <tr class="hover:bg-white/[0.03] transition">
                 <td class="py-2.5 px-3 whitespace-nowrap font-medium text-white">${escapeHtml(r.work_date || '—')}</td>
                 <td class="py-2.5 px-3">
-                  <div class="font-semibold text-white">${escapeHtml(r.staff_name || '—')}${r.nickname ? ' <span class="text-blue-300 font-normal">(' + escapeHtml(r.nickname) + ')</span>' : ''}</div>
+                  <div class="font-semibold text-white">${escapeHtml(r.nickname || '—')}</div>
                   <div class="text-[11px] text-blue-300/80">${escapeHtml(r.team || '—')}</div>
                 </td>
                 <td class="py-2.5 px-3 whitespace-nowrap">${typeBadge}</td>
@@ -4044,11 +4186,11 @@
           showToast('Supabase connection not available');
           return;
         }
-        const fullName = [state.profile.name.trim(), state.profile.surname.trim()].filter(Boolean).join(' ');
+        const nickname = state.profile.nickname.trim();
         const team = (state.profile.team || '').trim();
-        if (!fullName) {
-          showToast('Please enter your Name before submitting');
-          el.userName.focus();
+        if (!nickname) {
+          showToast('Please enter your Nickname before submitting');
+          el.userNickname.focus();
           return;
         }
         if (!team) {
@@ -4064,11 +4206,11 @@
           const effectiveOtMins = state.dayType === 'Weekday OT' ? m.outsideWorkOtMins : m.otMins;
           if (effectiveOtMins === null) return;
           const isWeekday = state.dayType === 'Weekday OT';
+          // Privacy: Never send Name, Surname, or Employee ID to Supabase — only Nickname & Team
           rowsToInsert.push({
             work_date: dateStr,
             team: team,
-            staff_name: fullName,
-            nickname: state.profile.nickname.trim(),
+            nickname: nickname,
             day_type: state.dayType,
             hospital_work: getTaskDisplayTitle(task, idx),
             work_detail: getWorkDetailLabel(task),
@@ -4106,6 +4248,50 @@
         showToast('Submitted ' + rowsToInsert.length + (rowsToInsert.length === 1 ? ' work' : ' works') + ' to Live Team Board!');
       }
 
+      function makeUniqueSheetName(wb, rawName, fallback) {
+        let base = String(rawName || fallback || 'Sheet')
+          .replace(/[\\/*?:\[\]]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+        if (!base) base = fallback || 'Sheet';
+        base = base.slice(0, 31);
+        const existing = new Set(wb.worksheets.map((s) => s.name.toLowerCase()));
+        if (!existing.has(base.toLowerCase())) return base;
+        let idx = 2;
+        while (idx < 100) {
+          const suffix = ' (' + idx + ')';
+          const candidate = base.slice(0, 31 - suffix.length) + suffix;
+          if (!existing.has(candidate.toLowerCase())) return candidate;
+          idx++;
+        }
+        return 'Sheet_' + Date.now().toString().slice(-4);
+      }
+
+      function getMasterPeriodHeaderInfo(rows) {
+        const dFrom = boardEl.filterDateFrom.value;
+        const dTo = boardEl.filterDateTo.value;
+        const dates = rows.map((r) => r.work_date).filter(Boolean).sort();
+        const refDateStr = dTo || dFrom || (dates.length > 0 ? dates[dates.length - 1] : formatLocalYMD(new Date()));
+        const parts = String(refDateStr).split('-');
+        let monthYearTag = '';
+        if (parts.length >= 2) {
+          const yr = Number(parts[0]);
+          const moIdx = Number(parts[1]) - 1;
+          if (moIdx >= 0 && moIdx < 12) {
+            monthYearTag = SHORT_MONTHS[moIdx].toUpperCase() + ' ' + yr;
+          }
+        }
+        let periodRange = '';
+        if (dFrom && dTo) periodRange = dFrom + ' to ' + dTo;
+        else if (dFrom) periodRange = 'From ' + dFrom;
+        else if (dTo) periodRange = 'Up to ' + dTo;
+        else if (dates.length > 0) periodRange = dates[0] + ' to ' + dates[dates.length - 1];
+        else periodRange = 'All Time';
+
+        const bannerTag = monthYearTag ? monthYearTag + ' (' + periodRange + ')' : periodRange;
+        return { monthYearTag, periodRange, bannerTag };
+      }
+
       async function handleExportMasterExcel() {
         const rows = getFilteredBoardRows();
         if (rows.length === 0) {
@@ -4121,110 +4307,411 @@
         wb.creator = 'OT Work Record Master';
         wb.created = new Date();
 
-        // Tab 1: Summary by Staff
-        const wsSum = wb.addWorksheet('Summary by Staff', { views: [{ state: 'frozen', ySplit: 2 }] });
-        wsSum.columns = [
-          { width: 16 },
-          { width: 26 },
-          { width: 14 },
-          { width: 14 },
-          { width: 16 },
-          { width: 14 },
-          { width: 16 },
-          { width: 18 }
-        ];
-        wsSum.mergeCells('A1:H1');
-        wsSum.getCell('A1').value = 'Master OT Summary (' + rows.length + ' works)';
-        wsSum.getCell('A1').fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F1D3D' } };
-        wsSum.getCell('A1').font = { name: 'Inter', size: 14, bold: true, color: { argb: 'FFFFFFFF' } };
-        wsSum.getRow(1).height = 28;
+        const periodInfo = getMasterPeriodHeaderInfo(rows);
 
-        const sumHdr = wsSum.addRow(['Team', 'Staff Name', 'Nickname', 'Weekday Works', 'Weekday OT (hrs)', 'Weekend Works', 'Weekend OT (hrs)', 'Total Net OT (hrs)']);
-        sumHdr.height = 24;
-        sumHdr.eachCell((c) => {
-          c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF172E63' } };
+        // Cohesive Modern Color Palette (Deep Navy + Refined Teal + Steel Blue + Crisp White)
+        const fillBanner = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F1D3D' } };
+        const fillSlateHdr = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1B2A4A' } };
+        const fillWeekendHdr = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F766E' } };
+        const fillWeekdayHdr = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1D4E89' } };
+        const fillTotalHdr = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F1D3D' } };
+        const fillStripe = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF8FAFC' } };
+        const fillWhite = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFFFF' } };
+        const fillTotalCol = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF0F6FF' } };
+        const fillGrandTotal = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDBEAFE' } };
+        const fillTeamBar = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0F2FE' } };
+
+        const thinBorder = {
+          top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+          bottom: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+          left: { style: 'thin', color: { argb: 'FFCBD5E1' } },
+          right: { style: 'thin', color: { argb: 'FFCBD5E1' } }
+        };
+
+        // ============================================================
+        // TAB 1: SUMMARY (Exact 6 columns: No., Name, ID, Weekend Duty, Weekday OT, TOTAL)
+        // THB amounts left blank until rates are finalized; live SUM formulas included
+        // ============================================================
+        const wsSum = wb.addWorksheet('Summary', {
+          views: [{ state: 'frozen', ySplit: 2, showGridLines: true }],
+          pageSetup: { orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0 }
+        });
+
+        wsSum.columns = [
+          { width: 8 },   // A: No.
+          { width: 28 },  // B: Name
+          { width: 16 },  // C: ID
+          { width: 18 },  // D: Weekend Duty
+          { width: 18 },  // E: Weekday OT
+          { width: 18 }   // F: TOTAL
+        ];
+
+        // Row 1: Cut-off Date & MMM (Period) Banner
+        wsSum.mergeCells('A1:F1');
+        wsSum.getCell('A1').value = 'OT Master Summary — Cut-off: ' + periodInfo.bannerTag;
+        wsSum.getCell('A1').fill = fillBanner;
+        wsSum.getCell('A1').font = { name: 'Inter', size: 13, bold: true, color: { argb: 'FFFFFFFF' } };
+        wsSum.getCell('A1').alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+        wsSum.getRow(1).height = 30;
+
+        // Row 2: 6 Column Headers (No MMM repeated in column headers)
+        const sumHdr = wsSum.addRow(['No.', 'Name', 'ID', 'Weekend Duty', 'Weekday OT', 'TOTAL']);
+        sumHdr.height = 28;
+        const sumHdrFills = [fillSlateHdr, fillSlateHdr, fillSlateHdr, fillWeekendHdr, fillWeekdayHdr, fillTotalHdr];
+        sumHdr.eachCell((cell, colNum) => {
+          cell.fill = sumHdrFills[colNum - 1];
+          cell.font = { name: 'Inter', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
+          cell.alignment = { vertical: 'middle', horizontal: colNum === 2 ? 'left' : 'center', indent: colNum === 2 ? 1 : 0 };
+          cell.border = {
+            top: { style: 'thin', color: { argb: 'FF0F1D3D' } },
+            bottom: { style: 'medium', color: { argb: 'FF0F1D3D' } },
+            left: { style: 'thin', color: { argb: 'FF334155' } },
+            right: { style: 'thin', color: { argb: 'FF334155' } }
+          };
+        });
+
+        // Deduplicate people by nickname (privacy: Name & ID stay local, not in Supabase)
+        const peopleMap = new Map();
+        rows.forEach((r) => {
+          const nick = String(r.nickname || 'Unknown').trim() || 'Unknown';
+          const key = nick.toLowerCase();
+          if (!peopleMap.has(key)) {
+            peopleMap.set(key, { name: nick });
+          }
+        });
+
+        const sortedPeople = Array.from(peopleMap.values()).sort((a, b) =>
+          a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
+        );
+
+        const firstDataRow = 3;
+        sortedPeople.forEach((person, idx) => {
+          const rowNum = firstDataRow + idx;
+          const dataRow = wsSum.addRow([
+            idx + 1,
+            person.name,
+            '',
+            null,
+            null,
+            { formula: 'IF(COUNT(D' + rowNum + ':E' + rowNum + ')=0,"",SUM(D' + rowNum + ':E' + rowNum + '))' }
+          ]);
+          dataRow.height = 24;
+          const baseFill = idx % 2 === 0 ? fillWhite : fillStripe;
+          dataRow.eachCell({ includeEmpty: true }, (cell, colNum) => {
+            if (colNum > 6) return;
+            cell.fill = colNum === 6 ? fillTotalCol : baseFill;
+            cell.border = thinBorder;
+            if (colNum === 1) {
+              cell.font = { name: 'Inter', size: 10, color: { argb: 'FF334155' } };
+              cell.alignment = { vertical: 'middle', horizontal: 'center' };
+            } else if (colNum === 2) {
+              cell.font = { name: 'Inter', size: 10, bold: false, color: { argb: 'FF0F172A' } };
+              cell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+            } else if (colNum === 3) {
+              cell.font = { name: 'Inter', size: 10, color: { argb: 'FF334155' } };
+              cell.alignment = { vertical: 'middle', horizontal: 'center' };
+            } else {
+              cell.font = { name: 'Inter', size: 10, bold: colNum === 6, color: { argb: colNum === 6 ? 'FF0F1D3D' : 'FF0F172A' } };
+              cell.alignment = { vertical: 'middle', horizontal: 'right' };
+              cell.numFmt = '#,##0';
+            }
+          });
+        });
+
+        const lastDataRow = firstDataRow + sortedPeople.length - 1;
+        const grandRow = wsSum.addRow([
+          '',
+          'TOTAL',
+          '',
+          { formula: 'SUM(D' + firstDataRow + ':D' + lastDataRow + ')' },
+          { formula: 'SUM(E' + firstDataRow + ':E' + lastDataRow + ')' },
+          { formula: 'SUM(F' + firstDataRow + ':F' + lastDataRow + ')' }
+        ]);
+        grandRow.height = 28;
+        grandRow.eachCell({ includeEmpty: true }, (cell, colNum) => {
+          if (colNum > 6) return;
+          cell.fill = fillGrandTotal;
+          cell.font = { name: 'Inter', size: 11, bold: true, color: { argb: 'FF0F1D3D' } };
+          cell.border = {
+            top: { style: 'medium', color: { argb: 'FF1B2A4A' } },
+            bottom: { style: 'double', color: { argb: 'FF1B2A4A' } },
+            left: { style: 'thin', color: { argb: 'FF93C5FD' } },
+            right: { style: 'thin', color: { argb: 'FF93C5FD' } }
+          };
+          if (colNum === 2) {
+            cell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+          } else if (colNum >= 4) {
+            cell.alignment = { vertical: 'middle', horizontal: 'right' };
+            cell.numFmt = '#,##0';
+          } else {
+            cell.alignment = { vertical: 'middle', horizontal: 'center' };
+          }
+        });
+
+        // Subtle footnote for supervisor
+        wsSum.addRow([]);
+        const noteRow = wsSum.addRow(['', 'Note: Weekend Duty & Weekday OT are formatted for THB amounts (left blank for now). TOTAL auto-sums when values are entered.']);
+        wsSum.mergeCells(noteRow.number, 2, noteRow.number, 6);
+        wsSum.getCell(noteRow.number, 2).font = { name: 'Inter', size: 9, italic: true, color: { argb: 'FF64748B' } };
+
+        // Group rows by Team for All Works tab + Individual Team tabs
+        const teamMap = new Map();
+        rows.forEach((r) => {
+          const teamName = String(r.team || 'Unassigned').trim() || 'Unassigned';
+          if (!teamMap.has(teamName)) teamMap.set(teamName, []);
+          teamMap.get(teamName).push(r);
+        });
+        const sortedTeamNames = Array.from(teamMap.keys()).sort((a, b) =>
+          a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })
+        );
+
+        // ============================================================
+        // TAB 2: ALL WORKS (Separated & Grouped Visually by Team)
+        // ============================================================
+        const wsAll = wb.addWorksheet('All Works', {
+          views: [{ state: 'frozen', ySplit: 2, showGridLines: true }],
+          pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 }
+        });
+        wsAll.columns = [
+          { width: 13 }, // A: Date
+          { width: 15 }, // B: Team
+          { width: 16 }, // C: Nickname
+          { width: 15 }, // D: Duty Type
+          { width: 28 }, // E: Hospital / Work
+          { width: 24 }, // F: Details
+          { width: 13 }, // G: Travel Start
+          { width: 13 }, // H: Start Site
+          { width: 13 }, // I: Finish Site
+          { width: 13 }, // J: Travel End
+          { width: 12 }, // K: Deduct (m)
+          { width: 14 }, // L: Net OT (hrs)
+          { width: 12 }, // M: Status
+          { width: 24 }  // N: Reviewer Note
+        ];
+
+        wsAll.mergeCells('A1:N1');
+        wsAll.getCell('A1').value = 'All Works Details (Grouped by Team) — Cut-off: ' + periodInfo.bannerTag + ' · ' + rows.length + ' works';
+        wsAll.getCell('A1').fill = fillBanner;
+        wsAll.getCell('A1').font = { name: 'Inter', size: 13, bold: true, color: { argb: 'FFFFFFFF' } };
+        wsAll.getCell('A1').alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+        wsAll.getRow(1).height = 30;
+
+        const allHdr = wsAll.addRow([
+          'Date', 'Team', 'Nickname', 'Duty Type', 'Hospital / Work', 'Details',
+          'Travel Start', 'Start Site', 'Finish Site', 'Travel End',
+          'Deduct (m)', 'Net OT (hrs)', 'Status', 'Reviewer Note'
+        ]);
+        allHdr.height = 26;
+        allHdr.eachCell((c) => {
+          c.fill = fillSlateHdr;
           c.font = { name: 'Inter', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
           c.alignment = { vertical: 'middle', horizontal: 'center' };
+          c.border = {
+            top: { style: 'thin', color: { argb: 'FF0F1D3D' } },
+            bottom: { style: 'medium', color: { argb: 'FF0F1D3D' } }
+          };
         });
 
-        const byStaff = {};
-        rows.forEach((r) => {
-          const key = (r.team || '') + '||' + (r.staff_name || '');
-          if (!byStaff[key]) {
-            byStaff[key] = { team: r.team || '', name: r.staff_name || '', nick: r.nickname || '', wdCount: 0, wdMins: 0, weCount: 0, weMins: 0 };
-          }
-          if (r.day_type === 'Weekend Duty') {
-            byStaff[key].weCount++;
-            byStaff[key].weMins += Number(r.net_ot_mins) || 0;
-          } else {
-            byStaff[key].wdCount++;
-            byStaff[key].wdMins += Number(r.net_ot_mins) || 0;
-          }
-        });
+        sortedTeamNames.forEach((teamName) => {
+          const teamRows = [...teamMap.get(teamName)].sort((a, b) =>
+            String(a.work_date || '').localeCompare(String(b.work_date || '')) ||
+            String(a.nickname || '').localeCompare(String(b.nickname || ''))
+          );
+          const teamMins = teamRows.reduce((s, r) => s + (Number(r.net_ot_mins) || 0), 0);
 
-        Object.values(byStaff)
-          .sort((a, b) => a.team.localeCompare(b.team) || a.name.localeCompare(b.name))
-          .forEach((s) => {
-            const totalHrs = Number(((s.wdMins + s.weMins) / 60).toFixed(2));
-            const r = wsSum.addRow([
-              s.team,
-              s.name,
-              s.nick,
-              s.wdCount,
-              Number((s.wdMins / 60).toFixed(2)),
-              s.weCount,
-              Number((s.weMins / 60).toFixed(2)),
-              totalHrs
+          // Team Section Header Bar inside All Works
+          const tBar = wsAll.addRow(['', '', '', '', '', '', '', '', '', '', '', '', '', '']);
+          const tIdx = tBar.number;
+          tBar.height = 25;
+          wsAll.mergeCells(tIdx, 1, tIdx, 10);
+          wsAll.mergeCells(tIdx, 11, tIdx, 14);
+          for (let c = 1; c <= 14; c++) {
+            const cell = wsAll.getCell(tIdx, c);
+            cell.fill = fillTeamBar;
+            cell.border = {
+              top: { style: 'thin', color: { argb: 'FF7DD3FC' } },
+              bottom: { style: 'thin', color: { argb: 'FF7DD3FC' } },
+              left: c === 1 ? { style: 'thick', color: { argb: 'FF0F766E' } } : undefined,
+              right: c === 14 ? { style: 'thin', color: { argb: 'FF7DD3FC' } } : undefined
+            };
+          }
+          wsAll.getCell(tIdx, 1).value = teamName.toUpperCase() + '  ·  ' + teamRows.length + (teamRows.length === 1 ? ' work' : ' works');
+          wsAll.getCell(tIdx, 1).font = { name: 'Inter', size: 10, bold: true, color: { argb: 'FF0F1D3D' } };
+          wsAll.getCell(tIdx, 1).alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+
+          wsAll.getCell(tIdx, 11).value = 'Team Total: ' + (teamMins / 60).toFixed(2) + ' hrs';
+          wsAll.getCell(tIdx, 11).font = { name: 'Inter', size: 10, bold: true, color: { argb: 'FF0F766E' } };
+          wsAll.getCell(tIdx, 11).alignment = { vertical: 'middle', horizontal: 'right' };
+
+          teamRows.forEach((r, rIdx) => {
+            const dr = wsAll.addRow([
+              r.work_date || '',
+              teamName,
+              r.nickname || '',
+              r.day_type || '',
+              r.hospital_work || '',
+              r.work_detail || '',
+              r.travel_start || '',
+              r.start_site || '',
+              r.finish_site || '',
+              r.travel_end || '',
+              Number(r.deduct_mins) || 0,
+              Number(((Number(r.net_ot_mins) || 0) / 60).toFixed(2)),
+              r.status || 'Pending',
+              r.reviewer_note || ''
             ]);
-            r.eachCell((c, idx) => {
-              c.alignment = { vertical: 'middle', horizontal: idx <= 3 ? 'left' : 'right' };
-              if (idx === 8) c.font = { name: 'Inter', size: 10, bold: true };
+            dr.height = 22;
+            const rowFill = rIdx % 2 === 0 ? fillWhite : fillStripe;
+            dr.eachCell({ includeEmpty: true }, (cell, colNum) => {
+              if (colNum > 14) return;
+              cell.fill = rowFill;
+              cell.border = thinBorder;
+              cell.font = { name: 'Inter', size: 10, bold: colNum === 12, color: { argb: 'FF0F172A' } };
+              if (colNum === 5 || colNum === 6 || colNum === 14) {
+                cell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
+              } else if (colNum === 11 || colNum === 12) {
+                cell.alignment = { vertical: 'middle', horizontal: 'right' };
+                if (colNum === 12) cell.numFmt = '0.00';
+              } else {
+                cell.alignment = { vertical: 'middle', horizontal: 'center' };
+              }
+            });
+          });
+        });
+
+        const allLastRow = wsAll.rowCount;
+        const allTotRow = wsAll.addRow([
+          '', 'GRAND TOTAL', '', '', rows.length + ' works', '', '', '', '', '',
+          { formula: 'SUM(K3:K' + allLastRow + ')' },
+          { formula: 'SUM(L3:L' + allLastRow + ')' },
+          '', ''
+        ]);
+        allTotRow.height = 26;
+        allTotRow.eachCell({ includeEmpty: true }, (cell, colNum) => {
+          if (colNum > 14) return;
+          cell.fill = fillGrandTotal;
+          cell.font = { name: 'Inter', size: 10, bold: true, color: { argb: 'FF0F1D3D' } };
+          cell.border = {
+            top: { style: 'medium', color: { argb: 'FF1B2A4A' } },
+            bottom: { style: 'double', color: { argb: 'FF1B2A4A' } }
+          };
+          if (colNum === 11 || colNum === 12) {
+            cell.alignment = { vertical: 'middle', horizontal: 'right' };
+            if (colNum === 12) cell.numFmt = '0.00';
+          } else {
+            cell.alignment = { vertical: 'middle', horizontal: 'center' };
+          }
+        });
+
+        // ============================================================
+        // TAB 3+: SEPARATE WORKSHEET PER TEAM
+        // ============================================================
+        sortedTeamNames.forEach((teamName) => {
+          const teamRows = [...teamMap.get(teamName)].sort((a, b) =>
+            String(a.work_date || '').localeCompare(String(b.work_date || '')) ||
+            String(a.nickname || '').localeCompare(String(b.nickname || ''))
+          );
+          const sheetName = makeUniqueSheetName(wb, teamName, 'Team');
+          const wsT = wb.addWorksheet(sheetName, {
+            views: [{ state: 'frozen', ySplit: 2, showGridLines: true }],
+            pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 }
+          });
+          wsT.columns = [
+            { width: 13 }, // A: Date
+            { width: 16 }, // B: Nickname
+            { width: 15 }, // C: Duty Type
+            { width: 28 }, // D: Hospital / Work
+            { width: 24 }, // E: Details
+            { width: 13 }, // F: Travel Start
+            { width: 13 }, // G: Start Site
+            { width: 13 }, // H: Finish Site
+            { width: 13 }, // I: Travel End
+            { width: 12 }, // J: Deduct (m)
+            { width: 14 }, // K: Net OT (hrs)
+            { width: 12 }, // L: Status
+            { width: 24 }  // M: Reviewer Note
+          ];
+
+          wsT.mergeCells('A1:M1');
+          wsT.getCell('A1').value = teamName + ' — Work Details · Cut-off: ' + periodInfo.bannerTag + ' (' + teamRows.length + (teamRows.length === 1 ? ' work)' : ' works)');
+          wsT.getCell('A1').fill = fillBanner;
+          wsT.getCell('A1').font = { name: 'Inter', size: 13, bold: true, color: { argb: 'FFFFFFFF' } };
+          wsT.getCell('A1').alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+          wsT.getRow(1).height = 30;
+
+          const tHdr = wsT.addRow([
+            'Date', 'Nickname', 'Duty Type', 'Hospital / Work', 'Details',
+            'Travel Start', 'Start Site', 'Finish Site', 'Travel End',
+            'Deduct (m)', 'Net OT (hrs)', 'Status', 'Reviewer Note'
+          ]);
+          tHdr.height = 26;
+          tHdr.eachCell((c) => {
+            c.fill = fillWeekendHdr;
+            c.font = { name: 'Inter', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+            c.alignment = { vertical: 'middle', horizontal: 'center' };
+            c.border = {
+              top: { style: 'thin', color: { argb: 'FF0F1D3D' } },
+              bottom: { style: 'medium', color: { argb: 'FF0F1D3D' } }
+            };
+          });
+
+          teamRows.forEach((r, rIdx) => {
+            const dr = wsT.addRow([
+              r.work_date || '',
+              r.nickname || '',
+              r.day_type || '',
+              r.hospital_work || '',
+              r.work_detail || '',
+              r.travel_start || '',
+              r.start_site || '',
+              r.finish_site || '',
+              r.travel_end || '',
+              Number(r.deduct_mins) || 0,
+              Number(((Number(r.net_ot_mins) || 0) / 60).toFixed(2)),
+              r.status || 'Pending',
+              r.reviewer_note || ''
+            ]);
+            dr.height = 22;
+            const rowFill = rIdx % 2 === 0 ? fillWhite : fillStripe;
+            dr.eachCell({ includeEmpty: true }, (cell, colNum) => {
+              if (colNum > 13) return;
+              cell.fill = rowFill;
+              cell.border = thinBorder;
+              cell.font = { name: 'Inter', size: 10, bold: colNum === 11, color: { argb: 'FF0F172A' } };
+              if (colNum === 4 || colNum === 5 || colNum === 13) {
+                cell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
+              } else if (colNum === 10 || colNum === 11) {
+                cell.alignment = { vertical: 'middle', horizontal: 'right' };
+                if (colNum === 11) cell.numFmt = '0.00';
+              } else {
+                cell.alignment = { vertical: 'middle', horizontal: 'center' };
+              }
             });
           });
 
-        // Tab 2: All Works
-        const wsAll = wb.addWorksheet('All Works', { views: [{ state: 'frozen', ySplit: 2 }] });
-        wsAll.columns = [
-          { width: 13 }, { width: 14 }, { width: 22 }, { width: 12 }, { width: 14 },
-          { width: 28 }, { width: 22 }, { width: 13 }, { width: 13 }, { width: 13 },
-          { width: 13 }, { width: 12 }, { width: 14 }, { width: 12 }, { width: 22 }
-        ];
-        wsAll.mergeCells('A1:O1');
-        wsAll.getCell('A1').value = 'All Submitted OT Works (' + rows.length + ' rows)';
-        wsAll.getCell('A1').fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F1D3D' } };
-        wsAll.getCell('A1').font = { name: 'Inter', size: 14, bold: true, color: { argb: 'FFFFFFFF' } };
-        wsAll.getRow(1).height = 28;
-
-        const allHdr = wsAll.addRow([
-          'Date', 'Team', 'Staff Name', 'Nickname', 'Duty Type',
-          'Hospital / Work', 'Details', 'Travel Start', 'Start Site', 'Finish Site',
-          'Travel End', 'Deduct (m)', 'Net OT (hrs)', 'Status', 'Reviewer Note'
-        ]);
-        allHdr.height = 24;
-        allHdr.eachCell((c) => {
-          c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF172E63' } };
-          c.font = { name: 'Inter', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
-          c.alignment = { vertical: 'middle', horizontal: 'center' };
-        });
-
-        rows.forEach((r) => {
-          wsAll.addRow([
-            r.work_date || '',
-            r.team || '',
-            r.staff_name || '',
-            r.nickname || '',
-            r.day_type || '',
-            r.hospital_work || '',
-            r.work_detail || '',
-            r.travel_start || '',
-            r.start_site || '',
-            r.finish_site || '',
-            r.travel_end || '',
-            Number(r.deduct_mins) || 0,
-            Number(((Number(r.net_ot_mins) || 0) / 60).toFixed(2)),
-            r.status || 'Pending',
-            r.reviewer_note || ''
+          const tLastRow = wsT.rowCount;
+          const tTotRow = wsT.addRow([
+            '', 'TEAM TOTAL', '', teamRows.length + (teamRows.length === 1 ? ' work' : ' works'), '', '', '', '', '',
+            { formula: 'SUM(J3:J' + tLastRow + ')' },
+            { formula: 'SUM(K3:K' + tLastRow + ')' },
+            '', ''
           ]);
+          tTotRow.height = 26;
+          tTotRow.eachCell({ includeEmpty: true }, (cell, colNum) => {
+            if (colNum > 13) return;
+            cell.fill = fillGrandTotal;
+            cell.font = { name: 'Inter', size: 10, bold: true, color: { argb: 'FF0F1D3D' } };
+            cell.border = {
+              top: { style: 'medium', color: { argb: 'FF1B2A4A' } },
+              bottom: { style: 'double', color: { argb: 'FF1B2A4A' } }
+            };
+            if (colNum === 10 || colNum === 11) {
+              cell.alignment = { vertical: 'middle', horizontal: 'right' };
+              if (colNum === 11) cell.numFmt = '0.00';
+            } else {
+              cell.alignment = { vertical: 'middle', horizontal: 'center' };
+            }
+          });
         });
 
         const buffer = await wb.xlsx.writeBuffer();
@@ -4232,12 +4719,17 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'Master-OT-Board-' + new Date().toISOString().slice(0, 10) + '.xlsx';
+        const fileRangeTag =
+          boardEl.filterDateFrom.value && boardEl.filterDateTo.value
+            ? boardEl.filterDateFrom.value + '_to_' + boardEl.filterDateTo.value
+            : formatLocalYMD(new Date());
+        const fileMonthTag = periodInfo.monthYearTag ? periodInfo.monthYearTag.replace(/\s+/g, '-') + '_' : '';
+        a.download = 'Master-OT-' + fileMonthTag + fileRangeTag + '.xlsx';
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
         setTimeout(() => URL.revokeObjectURL(url), 1000);
-        showToast('Downloaded Master Excel (' + rows.length + ' works)');
+        showToast('Downloaded Master Excel (' + sortedPeople.length + ' staff · ' + sortedTeamNames.length + ' team tabs)');
       }
 
       boardEl.btnSubmitTeam.addEventListener('click', handleSubmitToTeamBoard);
@@ -4245,18 +4737,70 @@
       boardEl.btnMasterExcel.addEventListener('click', handleExportMasterExcel);
 
       boardEl.btnWeekendQuick.addEventListener('click', () => {
+        if (boardState.weekendToggleActive) {
+          boardState.weekendToggleActive = false;
+          const snap = boardState.preWeekendSnapshot;
+          if (snap) {
+            boardEl.filterDayType.value = snap.dayType || '';
+            boardEl.filterDateFrom.value = snap.dateFrom || '';
+            boardEl.filterDateTo.value = snap.dateTo || '';
+            if (snap.period) boardEl.filterPeriod.value = snap.period;
+            else syncPeriodDropdownFromDates();
+          } else {
+            boardEl.filterDayType.value = '';
+            applyPeriodValue(boardState.currentPeriodValue);
+          }
+          boardState.preWeekendSnapshot = null;
+          updateWeekendToggleButton();
+          renderTeamBoard();
+          showToast('Weekend Duty filter turned off');
+          return;
+        }
+
+        boardState.preWeekendSnapshot = {
+          period: boardEl.filterPeriod.value,
+          dayType: boardEl.filterDayType.value,
+          dateFrom: boardEl.filterDateFrom.value,
+          dateTo: boardEl.filterDateTo.value
+        };
+
         const now = new Date();
         const day = now.getDay(); // 0 Sun .. 6 Sat
         const satOffset = day === 0 ? -1 : 6 - day;
-        const sat = new Date(now);
-        sat.setDate(now.getDate() + satOffset);
-        const sun = new Date(sat);
-        sun.setDate(sat.getDate() + 1);
+        const sat = new Date(now.getFullYear(), now.getMonth(), now.getDate() + satOffset);
+        const sun = new Date(sat.getFullYear(), sat.getMonth(), sat.getDate() + 1);
         boardEl.filterDayType.value = 'Weekend Duty';
-        boardEl.filterDateFrom.value = sat.toISOString().slice(0, 10);
-        boardEl.filterDateTo.value = sun.toISOString().slice(0, 10);
+        boardEl.filterDateFrom.value = formatLocalYMD(sat);
+        boardEl.filterDateTo.value = formatLocalYMD(sun);
+        boardEl.filterPeriod.value = 'CUSTOM';
+        boardState.weekendToggleActive = true;
+        updateWeekendToggleButton();
         renderTeamBoard();
-        showToast('Filtered to Weekend Duty (ส่งไม้)');
+        showToast('ส่งไม้ ON: ' + formatLocalYMD(sat) + ' to ' + formatLocalYMD(sun) + ' (tap again to turn off)');
+      });
+
+      boardEl.btnResetFilters.addEventListener('click', () => {
+        boardState.weekendToggleActive = false;
+        boardState.preWeekendSnapshot = null;
+        boardEl.filterTeam.value = '';
+        boardEl.filterDayType.value = '';
+        boardEl.filterStatus.value = '';
+        boardEl.filterSearch.value = '';
+        applyPeriodValue(boardState.currentPeriodValue);
+        updateWeekendToggleButton();
+        renderTeamBoard();
+        showToast('Filters reset to current pay period');
+      });
+
+      boardEl.filterPeriod.addEventListener('change', () => {
+        const val = boardEl.filterPeriod.value;
+        boardState.weekendToggleActive = false;
+        boardState.preWeekendSnapshot = null;
+        updateWeekendToggleButton();
+        if (val !== 'CUSTOM') {
+          applyPeriodValue(val);
+        }
+        renderTeamBoard();
       });
 
       boardEl.btnSupervisor.addEventListener('click', () => {
@@ -4276,12 +4820,28 @@
         }
       });
 
+      [boardEl.filterDateFrom, boardEl.filterDateTo].forEach((ctrl) => {
+        ctrl.addEventListener('change', () => {
+          boardState.weekendToggleActive = false;
+          boardState.preWeekendSnapshot = null;
+          updateWeekendToggleButton();
+          syncPeriodDropdownFromDates();
+          renderTeamBoard();
+        });
+      });
+
+      boardEl.filterDayType.addEventListener('change', () => {
+        if (boardState.weekendToggleActive && boardEl.filterDayType.value !== 'Weekend Duty') {
+          boardState.weekendToggleActive = false;
+          boardState.preWeekendSnapshot = null;
+          updateWeekendToggleButton();
+        }
+        renderTeamBoard();
+      });
+
       [
         boardEl.filterTeam,
-        boardEl.filterDayType,
         boardEl.filterStatus,
-        boardEl.filterDateFrom,
-        boardEl.filterDateTo,
         boardEl.filterSearch
       ].forEach((ctrl) => {
         ctrl.addEventListener('input', renderTeamBoard);
@@ -4325,6 +4885,8 @@
       });
 
       populateTeamDropdowns();
+      populatePayPeriods();
+      updateWeekendToggleButton();
 
       // Init
       closeModal();
