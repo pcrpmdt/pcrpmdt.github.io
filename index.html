@@ -853,7 +853,7 @@
         <div>
           <h3 id="instructions-modal-title" class="text-base sm:text-lg font-bold text-white">How to Use OT Work Record</h3>
           <p id="inst-step-counter" class="text-xs text-blue-300/85 mt-0.5 flex items-center gap-1.5">
-            <span>Scroll down to view all 8 steps</span>
+            <span>Scroll down to view all 9 steps</span>
             <span class="inline-block anim-scroll-hint text-sky-400">↓</span>
           </p>
         </div>
@@ -879,7 +879,7 @@
 
       <!-- Sticky Footer -->
       <div class="px-5 py-3.5 border-t border-[#243b6b] bg-[#0f1d3d] shrink-0 flex items-center justify-between gap-3">
-        <span id="inst-footer-hint" class="text-[11px] text-blue-300/75">8 steps · Scroll to read all</span>
+        <span id="inst-footer-hint" class="text-[11px] text-blue-300/75">9 steps · Scroll to read all</span>
         <button
           type="button"
           id="btn-inst-done"
@@ -920,8 +920,9 @@
 
       const STORAGE_KEY = 'private_ot_work_records_v3';
       const PROFILE_KEY = 'private_ot_user_profile_v1';
+      const MY_SUBMITTED_IDS_KEY = 'private_ot_my_submitted_ids_v1';
       const VERSION_KEY = 'private_ot_app_version';
-      const APP_VERSION = '3.8';
+      const APP_VERSION = '3.9';
       const MAX_WORKS_PER_PAGE = 10;
 
       const WEEKDAY_CATEGORIES = ['FU', 'Ward', 'Implant', 'Revise', 'Replacement', 'MRI', 'Others'];
@@ -3740,7 +3741,7 @@
       });
       el.btnCopyAppLink.addEventListener('click', handleCopyAppLink);
 
-      // Scrollable Step-by-Step Animated Instructions Modal (8 Sequential Looping Steps)
+      // Scrollable Step-by-Step Animated Instructions Modal (9 Sequential Looping Steps)
       const INSTRUCTION_STEPS = [
         {
           id: 'step1',
@@ -3947,14 +3948,52 @@
         {
           id: 'step7',
           badge: 'Step 7',
+          tag: 'Self-Delete',
+          title: 'Delete Your Own Upload (Same Device)',
+          desc: 'Uploaded the wrong work or time by mistake? Open Live Team Board on the same phone or browser you submitted from—your own Pending or Flagged rows show a Delete button. Tap Delete to remove it. Once Approved, rows are locked and cannot be deleted.',
+          visual: `
+            <div class="w-full max-w-xs space-y-1.5" data-demo="step7">
+              <div class="flex items-center justify-between text-[9px] text-blue-300/80 px-1">
+                <span>Live Team Board · Your uploads</span>
+                <span data-s7="count" class="px-1.5 py-0.5 rounded bg-[#0b1530] border border-[#243b6b] text-blue-200 font-semibold">2 works</span>
+              </div>
+              <div class="space-y-1.5 text-[9.5px]">
+                <div data-s7="row-mistake" class="demo-row-item rounded-lg bg-[#0f1d3d] border border-[#243b6b] px-2.5 py-1.5 flex items-center justify-between gap-2">
+                  <div class="text-left min-w-0">
+                    <div class="text-white font-semibold truncate">JJ · Chaopraya <span class="text-rose-300 font-normal">(wrong time)</span></div>
+                    <div class="text-[8.5px] text-blue-300/75">Team 3 · Weekday</div>
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <span class="px-1.5 py-0.5 rounded bg-slate-500/20 text-slate-200 text-[8px] font-semibold">Pending</span>
+                    <span data-s7="del-btn" class="px-1.5 py-0.5 rounded bg-rose-500/25 border border-rose-400/55 text-rose-200 text-[8px] font-bold transition-all duration-200">Delete</span>
+                  </div>
+                </div>
+                <div data-s7="row-approved" class="demo-row-item rounded-lg bg-[#0f1d3d] border border-emerald-400/30 px-2.5 py-1.5 flex items-center justify-between gap-2">
+                  <div class="text-left min-w-0">
+                    <div class="text-white font-semibold truncate">JJ · Rama</div>
+                    <div class="text-[8.5px] text-blue-300/75">Team 3 · Weekend</div>
+                  </div>
+                  <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[8px] font-semibold shrink-0">Approved ✓</span>
+                </div>
+              </div>
+              <div data-s7="toast" class="opacity-0 transition-opacity duration-250 text-center text-[9.5px] font-semibold text-emerald-300 bg-emerald-500/15 border border-emerald-400/40 rounded-lg py-0.5">
+                ✓ Mistake deleted · Approved row stays locked
+              </div>
+              <div data-s7="caption" class="text-[10px] text-center text-sky-300/85 font-medium min-h-[15px]"></div>
+            </div>
+          `
+        },
+        {
+          id: 'step8',
+          badge: 'Step 8',
           tag: 'Personal Export',
           title: 'Swipe Preview & Save PDF / PNG / Excel',
           desc: 'Hold and swipe the white-blue Preview tab on the right edge (or tap it) to inspect your personal report with Weekday OT and Weekend Duty grouped cleanly (up to 10 works per page), then tap Save pdf, Save png., or Save Excel.',
           visual: `
-            <div class="w-full max-w-xs space-y-2" data-demo="step7">
+            <div class="w-full max-w-xs space-y-2" data-demo="step8">
               <div class="w-full h-32 relative rounded-xl bg-[#0f1d3d] border border-[#243b6b] overflow-hidden flex items-center">
                 <div class="pl-3 text-[10px] text-blue-300/60">OT Form</div>
-                <div data-s7="drawer" class="absolute right-0 top-2 bottom-2 w-48 bg-white rounded-l-xl shadow-xl border-l-2 border-blue-400 p-2 flex flex-col justify-between transition-transform duration-500 translate-x-[86%]">
+                <div data-s8="drawer" class="absolute right-0 top-2 bottom-2 w-48 bg-white rounded-l-xl shadow-xl border-l-2 border-blue-400 p-2 flex flex-col justify-between transition-transform duration-500 translate-x-[86%]">
                   <div class="bg-[#0f1d3d] text-white text-[9px] font-bold px-2 py-1 rounded flex justify-between">
                     <span>OT Work Record</span>
                     <span class="text-sky-300">JJ</span>
@@ -3965,33 +4004,33 @@
                     <div class="h-2 bg-amber-100 rounded w-full"></div>
                   </div>
                   <div class="flex gap-1">
-                    <span data-s7="pdf" class="flex-1 text-center bg-blue-600 text-white text-[8px] font-bold py-0.5 rounded transition-all duration-200">PDF</span>
-                    <span data-s7="png" class="flex-1 text-center bg-[#152752] text-white text-[8px] font-bold py-0.5 rounded transition-all duration-200">PNG</span>
-                    <span data-s7="xlsx" class="flex-1 text-center bg-teal-700 text-white text-[8px] font-bold py-0.5 rounded transition-all duration-200">XLSX</span>
+                    <span data-s8="pdf" class="flex-1 text-center bg-blue-600 text-white text-[8px] font-bold py-0.5 rounded transition-all duration-200">PDF</span>
+                    <span data-s8="png" class="flex-1 text-center bg-[#152752] text-white text-[8px] font-bold py-0.5 rounded transition-all duration-200">PNG</span>
+                    <span data-s8="xlsx" class="flex-1 text-center bg-teal-700 text-white text-[8px] font-bold py-0.5 rounded transition-all duration-200">XLSX</span>
                   </div>
                 </div>
-                <div data-s7="handle" class="absolute right-0 top-1/2 -translate-y-1/2 bg-gradient-to-br from-white to-blue-400 text-[#0f1d3d] text-[9px] font-bold px-1.5 py-3 rounded-l-lg shadow transition-all duration-200">«</div>
+                <div data-s8="handle" class="absolute right-0 top-1/2 -translate-y-1/2 bg-gradient-to-br from-white to-blue-400 text-[#0f1d3d] text-[9px] font-bold px-1.5 py-3 rounded-l-lg shadow transition-all duration-200">«</div>
               </div>
-              <div data-s7="caption" class="text-[10px] text-center text-sky-300/85 font-medium min-h-[15px]"></div>
+              <div data-s8="caption" class="text-[10px] text-center text-sky-300/85 font-medium min-h-[15px]"></div>
             </div>
           `
         },
         {
-          id: 'step8',
-          badge: 'Step 8',
+          id: 'step9',
+          badge: 'Step 9',
           tag: 'Backup',
           title: 'Backup & Import Your Data File',
           desc: 'Use Download data file to save a local .json backup of all your Saved OT History and profile, and tap Import file anytime to restore your records on another browser or phone.',
           visual: `
-            <div class="w-full max-w-xs space-y-2 text-center" data-demo="step8">
+            <div class="w-full max-w-xs space-y-2 text-center" data-demo="step9">
               <div class="flex items-center justify-center gap-2.5">
-                <span data-s8="dl" class="px-3 py-1.5 rounded-lg bg-[#152752] border border-blue-400/60 text-[11px] font-semibold text-blue-100 transition-all duration-200">Download data file</span>
-                <span data-s8="imp" class="px-3 py-1.5 rounded-lg bg-[#152752] border border-sky-400/60 text-[11px] font-semibold text-sky-200 transition-all duration-200">Import file</span>
+                <span data-s9="dl" class="px-3 py-1.5 rounded-lg bg-[#152752] border border-blue-400/60 text-[11px] font-semibold text-blue-100 transition-all duration-200">Download data file</span>
+                <span data-s9="imp" class="px-3 py-1.5 rounded-lg bg-[#152752] border border-sky-400/60 text-[11px] font-semibold text-sky-200 transition-all duration-200">Import file</span>
               </div>
-              <div data-s8="file" class="opacity-0 translate-y-1 transition-all duration-300 bg-[#0f1d3d] border border-[#243b6b] rounded-lg px-3 py-1.5 text-[10px] text-blue-200">
+              <div data-s9="file" class="opacity-0 translate-y-1 transition-all duration-300 bg-[#0f1d3d] border border-[#243b6b] rounded-lg px-3 py-1.5 text-[10px] text-blue-200">
                 Somjai_OT-work-data.json
               </div>
-              <div data-s8="caption" class="text-[10px] text-center text-sky-300/85 font-medium min-h-[15px]"></div>
+              <div data-s9="caption" class="text-[10px] text-center text-sky-300/85 font-medium min-h-[15px]"></div>
             </div>
           `
         }
@@ -4365,6 +4404,47 @@
       function startStep7Loop(root) {
         const q = (k) => root.querySelector('[data-s7="' + k + '"]');
         function run() {
+          const rowErr = q('row-mistake'), delBtn = q('del-btn'), rowApp = q('row-approved');
+          const count = q('count'), toast = q('toast'), cap = q('caption');
+          if (!rowErr) return;
+
+          // Reset
+          rowErr.classList.remove('demo-collapsed', 'border-rose-400/70', 'bg-rose-500/10');
+          delBtn.className = 'px-1.5 py-0.5 rounded bg-rose-500/25 border border-rose-400/55 text-rose-200 text-[8px] font-bold transition-all duration-200';
+          rowApp.classList.remove('border-emerald-300', 'bg-emerald-500/10');
+          count.textContent = '2 works';
+          toast.classList.add('opacity-0');
+          cap.textContent = '1. Find your Pending / Flagged upload';
+
+          // 1. Highlight mistake row
+          scheduleDemo(() => {
+            rowErr.classList.add('border-rose-400/70', 'bg-rose-500/10');
+            cap.textContent = '2. Tap Delete (same device only)';
+          }, 950);
+
+          // 2. Tap Delete button
+          tapFeedback(delBtn, 1550);
+          scheduleDemo(() => {
+            delBtn.classList.add('bg-rose-600', 'text-white');
+          }, 1720);
+
+          // 3. Row removed; Approved row stays locked
+          scheduleDemo(() => {
+            rowErr.classList.add('demo-collapsed');
+            rowApp.classList.add('border-emerald-300', 'bg-emerald-500/10');
+            count.textContent = '1 work';
+            toast.classList.remove('opacity-0');
+            cap.textContent = '3. Removed! Approved rows stay protected';
+          }, 2150);
+
+          scheduleDemo(run, 4600);
+        }
+        run();
+      }
+
+      function startStep8Loop(root) {
+        const q = (k) => root.querySelector('[data-s8="' + k + '"]');
+        function run() {
           const drawer = q('drawer'), handle = q('handle');
           const pdf = q('pdf'), png = q('png'), xlsx = q('xlsx'), cap = q('caption');
           if (!drawer) return;
@@ -4393,8 +4473,8 @@
         run();
       }
 
-      function startStep8Loop(root) {
-        const q = (k) => root.querySelector('[data-s8="' + k + '"]');
+      function startStep9Loop(root) {
+        const q = (k) => root.querySelector('[data-s9="' + k + '"]');
         function run() {
           const dl = q('dl'), imp = q('imp'), file = q('file'), cap = q('caption');
           if (!dl) return;
@@ -4441,7 +4521,8 @@
           step5: startStep5Loop,
           step6: startStep6Loop,
           step7: startStep7Loop,
-          step8: startStep8Loop
+          step8: startStep8Loop,
+          step9: startStep9Loop
         };
         Object.keys(map).forEach((key) => {
           const root = el.instStepsList.querySelector('[data-demo="' + key + '"]');
@@ -4528,8 +4609,51 @@
         activeTab: 'form',
         weekendToggleActive: false,
         preWeekendSnapshot: null,
-        currentPeriodValue: ''
+        currentPeriodValue: '',
+        mySubmittedIds: new Set()
       };
+
+      function loadMySubmittedIds() {
+        try {
+          const raw = localStorage.getItem(MY_SUBMITTED_IDS_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) {
+              boardState.mySubmittedIds = new Set(parsed.map((x) => Number(x)).filter((x) => Number.isFinite(x) && x > 0));
+              return;
+            }
+          }
+        } catch (e) {
+          // Ignore storage errors
+        }
+        boardState.mySubmittedIds = new Set();
+      }
+
+      function saveMySubmittedIds() {
+        try {
+          const arr = Array.from(boardState.mySubmittedIds).slice(-500);
+          localStorage.setItem(MY_SUBMITTED_IDS_KEY, JSON.stringify(arr));
+        } catch (e) {
+          // Ignore storage quota or sandbox errors
+        }
+      }
+
+      function addMySubmittedIds(ids) {
+        if (!Array.isArray(ids) || ids.length === 0) return;
+        ids.forEach((id) => {
+          const num = Number(id);
+          if (Number.isFinite(num) && num > 0) boardState.mySubmittedIds.add(num);
+        });
+        saveMySubmittedIds();
+      }
+
+      function removeMySubmittedId(id) {
+        const num = Number(id);
+        if (boardState.mySubmittedIds.has(num)) {
+          boardState.mySubmittedIds.delete(num);
+          saveMySubmittedIds();
+        }
+      }
 
       const boardEl = {
         appShell: document.getElementById('app-shell'),
@@ -4799,6 +4923,12 @@
               ? `<div class="text-[10px] text-rose-300 mt-1 italic">Note: ${escapeHtml(r.reviewer_note)}</div>`
               : '';
 
+            const isMyUpload = boardState.mySubmittedIds.has(Number(r.id));
+            const canSelfDelete = !boardState.reviewerUnlocked && isMyUpload && (st === 'Pending' || st === 'Flagged');
+            const selfDeleteHtml = canSelfDelete
+              ? `<div class="mt-1.5"><button type="button" data-self-delete-id="${r.id}" title="Delete your own uploaded work" class="px-2 py-0.5 rounded bg-rose-500/20 hover:bg-rose-500/35 text-rose-300 border border-rose-400/45 text-[10px] font-semibold transition cursor-pointer">Delete</button></div>`
+              : '';
+
             const timingLines = isWeekend
               ? `<div>Travel: ${escapeHtml(r.travel_start || '—')} → ${escapeHtml(r.travel_end || '—')}</div><div>Site: ${escapeHtml(r.start_site || '—')} → ${escapeHtml(r.finish_site || '—')}</div>`
               : `<div>Site: ${escapeHtml(r.start_site || '—')} → ${escapeHtml(r.finish_site || '—')}</div>`;
@@ -4830,7 +4960,7 @@
                 </td>
                 <td class="py-2.5 px-3 whitespace-nowrap text-[11px] text-blue-200/90">${timingLines}</td>
                 <td class="py-2.5 px-3 whitespace-nowrap text-right font-bold text-emerald-400">${formatShortDuration(Number(r.net_ot_mins) || 0)}</td>
-                <td class="py-2.5 px-3 text-center whitespace-nowrap">${statusBadge}${noteHtml}</td>
+                <td class="py-2.5 px-3 text-center whitespace-nowrap">${statusBadge}${noteHtml}${selfDeleteHtml}</td>
                 ${actionCell}
               </tr>
             `;
@@ -4913,7 +5043,10 @@
 
         boardEl.btnSubmitTeam.disabled = true;
         boardEl.btnSubmitTeam.textContent = 'Submitting...';
-        const { error } = await supabaseClient.from('ot_records').insert(rowsToInsert);
+        const { data: insertedRows, error } = await supabaseClient
+          .from('ot_records')
+          .insert(rowsToInsert)
+          .select('id');
         boardEl.btnSubmitTeam.disabled = false;
         boardEl.btnSubmitTeam.innerHTML = '<span>☁ Submit to Live Team Board</span>';
 
@@ -4921,6 +5054,10 @@
           console.error(error);
           showToast('Submit failed: ' + error.message);
           return;
+        }
+
+        if (Array.isArray(insertedRows) && insertedRows.length > 0) {
+          addMySubmittedIds(insertedRows.map((row) => row.id));
         }
 
         // Also save to local Saved OT History for personal backup
@@ -5529,6 +5666,41 @@
       });
 
       boardEl.tbody.addEventListener('click', async (e) => {
+        // Option 1: Same-device self-delete for own Pending / Flagged uploads
+        const selfDelBtn = e.target.closest('[data-self-delete-id]');
+        if (selfDelBtn && supabaseClient) {
+          const rowId = Number(selfDelBtn.getAttribute('data-self-delete-id'));
+          if (!rowId || !boardState.mySubmittedIds.has(rowId)) return;
+          const targetRow = boardState.rows.find((item) => Number(item.id) === rowId);
+          const curStatus = (targetRow && targetRow.status) || 'Pending';
+          if (curStatus === 'Approved') {
+            showToast('Approved records are locked and cannot be deleted');
+            return;
+          }
+          if (!window.confirm('Delete your submitted work from the Live Team Board?')) return;
+          selfDelBtn.disabled = true;
+          selfDelBtn.textContent = '...';
+          const { data: deletedRows, error } = await supabaseClient
+            .from('ot_records')
+            .delete()
+            .eq('id', rowId)
+            .neq('status', 'Approved')
+            .select('id');
+          if (error) {
+            showToast('Delete failed: ' + error.message);
+            selfDelBtn.disabled = false;
+            selfDelBtn.textContent = 'Delete';
+          } else if (!deletedRows || deletedRows.length === 0) {
+            showToast('Cannot delete — this record was already approved or removed');
+            loadTeamBoard();
+          } else {
+            removeMySubmittedId(rowId);
+            showToast('Your submitted work was deleted');
+            loadTeamBoard();
+          }
+          return;
+        }
+
         const btn = e.target.closest('[data-sup-action]');
         if (!btn || !boardState.reviewerUnlocked || !supabaseClient) return;
         const action = btn.getAttribute('data-sup-action');
@@ -5540,6 +5712,7 @@
           const { error } = await supabaseClient.from('ot_records').delete().eq('id', rowId);
           if (error) showToast('Delete failed: ' + error.message);
           else {
+            removeMySubmittedId(rowId);
             showToast('Record deleted');
             loadTeamBoard();
           }
@@ -5564,6 +5737,7 @@
         }
       });
 
+      loadMySubmittedIds();
       populateTeamDropdowns();
       populatePayPeriods();
       updateWeekendToggleButton();
