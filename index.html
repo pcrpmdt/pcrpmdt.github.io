@@ -13,6 +13,7 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -244,7 +245,27 @@
   </style>
 </head>
 <body class="min-h-screen pb-8 px-3 sm:px-6">
-  <div class="max-w-xl mx-auto space-y-6 pr-2 sm:pr-0">
+  <div id="app-shell" class="max-w-xl mx-auto space-y-5 pr-2 sm:pr-0 transition-all duration-200">
+    <!-- Top Mode Switcher: My OT Form vs Live Team Board -->
+    <nav class="no-print flex items-center gap-2 bg-[#0f1d3d] border border-[#243b6b] rounded-2xl p-1.5 shadow-lg" aria-label="App view">
+      <button
+        type="button"
+        id="tab-my-form"
+        class="flex-1 py-2 px-3 rounded-xl text-xs sm:text-sm font-bold bg-blue-600 text-white shadow transition cursor-pointer"
+      >
+        My OT Form
+      </button>
+      <button
+        type="button"
+        id="tab-team-board"
+        class="flex-1 py-2 px-3 rounded-xl text-xs sm:text-sm font-bold text-blue-200 hover:text-white hover:bg-white/5 transition cursor-pointer flex items-center justify-center gap-1.5"
+      >
+        <span>Live Team Board</span>
+        <span class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
+      </button>
+    </nav>
+
+    <div id="view-my-form" class="space-y-6">
     <!-- Main OT Work Record Card -->
     <main id="record-card" class="bg-[#0f1d3d] rounded-2xl shadow-2xl border border-[#243b6b] p-4 sm:p-7">
       <!-- Top Header -->
@@ -279,8 +300,8 @@
         </div>
       </div>
 
-      <!-- User Identity Row (Name, Surname, Nickname) ABOVE Weekday OT / Weekend Duty -->
-      <div class="grid grid-cols-3 gap-2 mb-5">
+      <!-- User Identity Row (Name, Surname, Nickname, Team) ABOVE Weekday OT / Weekend Duty -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-5">
         <input
           id="user-name"
           type="text"
@@ -305,6 +326,13 @@
           aria-label="Nickname"
           class="text-xs sm:text-sm font-medium text-white placeholder-blue-300/45 bg-[#0b1530] border border-[#2d4882] rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
         />
+        <select
+          id="user-team"
+          aria-label="Team"
+          class="text-xs sm:text-sm font-medium text-white bg-[#0b1530] border border-[#2d4882] rounded-xl px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400 cursor-pointer"
+        >
+          <option value="">Select Team...</option>
+        </select>
       </div>
 
       <!-- Weekday OT / Weekend Duty Selector -->
@@ -379,6 +407,17 @@
         </button>
       </div>
 
+      <!-- Submit to Shared Team Board (Supabase) -->
+      <div class="no-print mt-3">
+        <button
+          type="button"
+          id="btn-submit-team"
+          class="w-full flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white font-semibold py-2.5 px-4 rounded-xl transition cursor-pointer text-sm sm:text-base shadow-md shadow-indigo-950/50"
+        >
+          <span>☁ Submit to Live Team Board</span>
+        </button>
+      </div>
+
       <!-- Smaller Backup / Restore Data File Buttons -->
       <div class="no-print flex items-center justify-end gap-2 mt-3 pt-3 border-t border-[#243b6b]/70">
         <button
@@ -422,6 +461,115 @@
 
       <div id="history-list" class="space-y-2.5">
         <p class="text-sm text-blue-300/60 text-center py-4">No entries logged yet. Fill in your times and click "+ Log Day".</p>
+      </div>
+    </section>
+    </div>
+
+    <!-- Live Shared Team Board View -->
+    <section id="view-team-board" class="hidden space-y-4">
+      <div class="bg-[#0f1d3d] rounded-2xl shadow-2xl border border-[#243b6b] p-4 sm:p-6 space-y-4">
+        <!-- Board Header -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-bold text-white">Live Team OT Board</h2>
+            <p class="text-xs text-blue-300/80 mt-0.5">All team members can check their submitted rows in real time</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              id="btn-board-weekend-quick"
+              class="text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/50 rounded-lg px-3 py-1.5 transition cursor-pointer"
+            >
+              ส่งไม้ · This Weekend
+            </button>
+            <button
+              type="button"
+              id="btn-board-refresh"
+              class="text-xs font-semibold bg-[#152752] hover:bg-[#1e3770] text-blue-100 border border-[#2d4882] rounded-lg px-3 py-1.5 transition cursor-pointer"
+            >
+              ↻ Refresh
+            </button>
+            <button
+              type="button"
+              id="btn-board-supervisor"
+              class="text-xs font-semibold bg-[#152752] hover:bg-[#1e3770] text-blue-200 border border-blue-400/40 rounded-lg px-3 py-1.5 transition cursor-pointer"
+            >
+              🔒 Supervisor Mode
+            </button>
+            <button
+              type="button"
+              id="btn-board-master-excel"
+              class="text-xs font-semibold bg-teal-700 hover:bg-teal-600 text-white border border-teal-400/50 rounded-lg px-3 py-1.5 transition cursor-pointer"
+            >
+              ⬇ Master Excel (.xlsx)
+            </button>
+          </div>
+        </div>
+
+        <!-- Filters Grid -->
+        <div class="grid grid-cols-2 sm:grid-cols-6 gap-2">
+          <select id="filter-team" aria-label="Filter by team" class="text-xs font-medium text-white bg-[#0b1530] border border-[#2d4882] rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400">
+            <option value="">All Teams</option>
+          </select>
+          <select id="filter-daytype" aria-label="Filter by duty type" class="text-xs font-medium text-white bg-[#0b1530] border border-[#2d4882] rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400">
+            <option value="">All Duty Types</option>
+            <option value="Weekday OT">Weekday OT</option>
+            <option value="Weekend Duty">Weekend Duty</option>
+          </select>
+          <select id="filter-status" aria-label="Filter by status" class="text-xs font-medium text-white bg-[#0b1530] border border-[#2d4882] rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400">
+            <option value="">All Status</option>
+            <option value="Pending">Pending</option>
+            <option value="Approved">Approved</option>
+            <option value="Flagged">Flagged</option>
+            <option value="AutoFlag">Auto-Flagged Only</option>
+          </select>
+          <input id="filter-date-from" type="date" aria-label="From date" class="text-xs font-medium text-blue-100 bg-[#0b1530] border border-[#2d4882] rounded-lg px-2 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400" />
+          <input id="filter-date-to" type="date" aria-label="To date" class="text-xs font-medium text-blue-100 bg-[#0b1530] border border-[#2d4882] rounded-lg px-2 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400" />
+          <input id="filter-search" type="text" placeholder="Search name / hospital..." aria-label="Search team board" class="col-span-2 sm:col-span-1 text-xs font-medium text-white placeholder-blue-300/45 bg-[#0b1530] border border-[#2d4882] rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400" />
+        </div>
+
+        <!-- Live Stats Strip -->
+        <div id="board-stats" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="bg-[#0b1530] border border-[#243b6b] rounded-xl p-3">
+            <p class="text-[11px] uppercase tracking-wider text-blue-300/75">Filtered Works</p>
+            <p id="stat-works" class="text-lg font-bold text-white mt-0.5">0</p>
+          </div>
+          <div class="bg-[#0b1530] border border-[#243b6b] rounded-xl p-3">
+            <p class="text-[11px] uppercase tracking-wider text-blue-300/75">Unique Staff</p>
+            <p id="stat-staff" class="text-lg font-bold text-white mt-0.5">0</p>
+          </div>
+          <div class="bg-[#0b1530] border border-[#243b6b] rounded-xl p-3">
+            <p class="text-[11px] uppercase tracking-wider text-blue-300/75">Total Net OT</p>
+            <p id="stat-hours" class="text-lg font-bold text-emerald-400 mt-0.5">0h 0m</p>
+          </div>
+          <div class="bg-[#0b1530] border border-[#243b6b] rounded-xl p-3">
+            <p class="text-[11px] uppercase tracking-wider text-blue-300/75">Approved / Pending</p>
+            <p id="stat-status" class="text-sm font-bold text-blue-200 mt-1">0 ✓ · 0 ⏳</p>
+          </div>
+        </div>
+
+        <!-- Team Board Table -->
+        <div class="overflow-x-auto rounded-xl border border-[#243b6b] bg-[#0b1530]">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-[#172e63] text-blue-100 text-[11px] uppercase tracking-wider">
+                <th class="py-2.5 px-3">Date</th>
+                <th class="py-2.5 px-3">Team / Staff</th>
+                <th class="py-2.5 px-3">Type</th>
+                <th class="py-2.5 px-3">Hospital / Work</th>
+                <th class="py-2.5 px-3">Timings</th>
+                <th class="py-2.5 px-3 text-right">Net OT</th>
+                <th class="py-2.5 px-3 text-center">Status</th>
+                <th id="th-supervisor-actions" class="hidden py-2.5 px-3 text-center">Review</th>
+              </tr>
+            </thead>
+            <tbody id="board-table-body" class="divide-y divide-[#243b6b]/70 text-blue-100">
+              <tr>
+                <td colspan="8" class="py-8 text-center text-blue-300/70">Open Live Team Board to load submitted records...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </section>
   </div>
@@ -663,6 +811,20 @@
 
   <script>
     (function () {
+      // ============================================================
+      // EDIT YOUR SETTINGS HERE (Supabase + Teams + Supervisor PIN)
+      // ============================================================
+      const SUPABASE_URL = 'https://hhbjcqwdmjpmoijspbnn.supabase.co';
+      const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhoYmpjcXdkbWpwbW9panNwYm5uIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMDk4MzMsImV4cCI6MjExMTY4NTgzM30.aAJxb_wTmnX3jSiH31hYPJbAlbZLpMuCL2B3QaT6Eu0';
+      const TEAM_LIST = ['Team 1', 'Team 2', 'Team 3', 'Team 4', 'Team 5', 'Other'];
+      const SUPERVISOR_PIN = '1234';
+      // ============================================================
+
+      const supabaseClient =
+        window.supabase && SUPABASE_URL && SUPABASE_ANON_KEY
+          ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+          : null;
+
       const STORAGE_KEY = 'private_ot_work_records_v3';
       const PROFILE_KEY = 'private_ot_user_profile_v1';
       const VERSION_KEY = 'private_ot_app_version';
@@ -854,7 +1016,7 @@
       const state = {
         date: new Date().toISOString().slice(0, 10),
         dayType: 'Weekday OT',
-        profile: { name: '', surname: '', nickname: '' },
+        profile: { name: '', surname: '', nickname: '', team: '' },
         nextTaskId: 2,
         tasks: [createEmptyTask(1)],
         records: [],
@@ -873,6 +1035,7 @@
         userName: document.getElementById('user-name'),
         userSurname: document.getElementById('user-surname'),
         userNickname: document.getElementById('user-nickname'),
+        userTeam: document.getElementById('user-team'),
         btnWeekday: document.getElementById('btn-weekday'),
         btnWeekend: document.getElementById('btn-weekend'),
         tasksContainer: document.getElementById('tasks-container'),
@@ -945,6 +1108,7 @@
               state.profile.name = String(p.name || '');
               state.profile.surname = String(p.surname || '');
               state.profile.nickname = String(p.nickname || '');
+              state.profile.team = String(p.team || '');
             }
           }
         } catch (e) {
@@ -953,6 +1117,7 @@
         el.userName.value = state.profile.name;
         el.userSurname.value = state.profile.surname;
         el.userNickname.value = state.profile.nickname;
+        if (el.userTeam) el.userTeam.value = state.profile.team;
       }
 
       function saveProfile() {
@@ -3629,6 +3794,537 @@
         instStep = Number(dot.getAttribute('data-inst-dot'));
         renderInstructionStep();
       });
+
+      // ============================================================
+      // LIVE TEAM BOARD & SUPABASE INTEGRATION
+      // ============================================================
+      const boardState = {
+        rows: [],
+        loading: false,
+        supervisorUnlocked: false,
+        activeTab: 'form'
+      };
+
+      const boardEl = {
+        appShell: document.getElementById('app-shell'),
+        tabMyForm: document.getElementById('tab-my-form'),
+        tabTeamBoard: document.getElementById('tab-team-board'),
+        viewMyForm: document.getElementById('view-my-form'),
+        viewTeamBoard: document.getElementById('view-team-board'),
+        btnSubmitTeam: document.getElementById('btn-submit-team'),
+        btnRefresh: document.getElementById('btn-board-refresh'),
+        btnWeekendQuick: document.getElementById('btn-board-weekend-quick'),
+        btnSupervisor: document.getElementById('btn-board-supervisor'),
+        btnMasterExcel: document.getElementById('btn-board-master-excel'),
+        filterTeam: document.getElementById('filter-team'),
+        filterDayType: document.getElementById('filter-daytype'),
+        filterStatus: document.getElementById('filter-status'),
+        filterDateFrom: document.getElementById('filter-date-from'),
+        filterDateTo: document.getElementById('filter-date-to'),
+        filterSearch: document.getElementById('filter-search'),
+        statWorks: document.getElementById('stat-works'),
+        statStaff: document.getElementById('stat-staff'),
+        statHours: document.getElementById('stat-hours'),
+        statStatus: document.getElementById('stat-status'),
+        thActions: document.getElementById('th-supervisor-actions'),
+        tbody: document.getElementById('board-table-body')
+      };
+
+      function populateTeamDropdowns() {
+        const opts = TEAM_LIST.map((t) => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+        if (el.userTeam) {
+          el.userTeam.innerHTML = '<option value="">Select Team...</option>' + opts;
+          el.userTeam.value = state.profile.team || '';
+        }
+        if (boardEl.filterTeam) {
+          boardEl.filterTeam.innerHTML = '<option value="">All Teams</option>' + opts;
+        }
+      }
+
+      if (el.userTeam) {
+        el.userTeam.addEventListener('change', () => {
+          state.profile.team = el.userTeam.value;
+          saveProfile();
+        });
+      }
+
+      function switchTab(tabName) {
+        boardState.activeTab = tabName;
+        if (tabName === 'board') {
+          boardEl.viewMyForm.classList.add('hidden');
+          boardEl.viewTeamBoard.classList.remove('hidden');
+          boardEl.appShell.classList.remove('max-w-xl');
+          boardEl.appShell.classList.add('max-w-5xl');
+          boardEl.tabTeamBoard.className = 'flex-1 py-2 px-3 rounded-xl text-xs sm:text-sm font-bold bg-blue-600 text-white shadow transition cursor-pointer flex items-center justify-center gap-1.5';
+          boardEl.tabMyForm.className = 'flex-1 py-2 px-3 rounded-xl text-xs sm:text-sm font-bold text-blue-200 hover:text-white hover:bg-white/5 transition cursor-pointer';
+          if (el.swipeHandle) el.swipeHandle.classList.add('hidden');
+          loadTeamBoard();
+        } else {
+          boardEl.viewTeamBoard.classList.add('hidden');
+          boardEl.viewMyForm.classList.remove('hidden');
+          boardEl.appShell.classList.remove('max-w-5xl');
+          boardEl.appShell.classList.add('max-w-xl');
+          boardEl.tabMyForm.className = 'flex-1 py-2 px-3 rounded-xl text-xs sm:text-sm font-bold bg-blue-600 text-white shadow transition cursor-pointer';
+          boardEl.tabTeamBoard.className = 'flex-1 py-2 px-3 rounded-xl text-xs sm:text-sm font-bold text-blue-200 hover:text-white hover:bg-white/5 transition cursor-pointer flex items-center justify-center gap-1.5';
+          if (el.swipeHandle) el.swipeHandle.classList.remove('hidden');
+        }
+      }
+
+      boardEl.tabMyForm.addEventListener('click', () => switchTab('form'));
+      boardEl.tabTeamBoard.addEventListener('click', () => switchTab('board'));
+
+      function getRowAutoFlags(row, dupCountMap) {
+        const flags = [];
+        if (!row.net_ot_mins || row.net_ot_mins <= 0) flags.push('0h OT');
+        if (row.net_ot_mins > 720) flags.push('>12h');
+        const dupKey = (row.work_date || '') + '|' + (row.staff_name || '').toLowerCase() + '|' + (row.hospital_work || '').toLowerCase();
+        if ((dupCountMap[dupKey] || 0) > 1) flags.push('Duplicate?');
+        return flags;
+      }
+
+      function getFilteredBoardRows() {
+        const team = boardEl.filterTeam.value;
+        const dayType = boardEl.filterDayType.value;
+        const status = boardEl.filterStatus.value;
+        const dFrom = boardEl.filterDateFrom.value;
+        const dTo = boardEl.filterDateTo.value;
+        const q = boardEl.filterSearch.value.trim().toLowerCase();
+
+        const dupCountMap = {};
+        boardState.rows.forEach((r) => {
+          const k = (r.work_date || '') + '|' + (r.staff_name || '').toLowerCase() + '|' + (r.hospital_work || '').toLowerCase();
+          dupCountMap[k] = (dupCountMap[k] || 0) + 1;
+        });
+
+        return boardState.rows
+          .map((r) => ({ ...r, _autoFlags: getRowAutoFlags(r, dupCountMap) }))
+          .filter((r) => {
+            if (team && r.team !== team) return false;
+            if (dayType && r.day_type !== dayType) return false;
+            if (status === 'AutoFlag') {
+              if (r._autoFlags.length === 0) return false;
+            } else if (status && (r.status || 'Pending') !== status) {
+              return false;
+            }
+            if (dFrom && r.work_date < dFrom) return false;
+            if (dTo && r.work_date > dTo) return false;
+            if (q) {
+              const hay = [r.staff_name, r.nickname, r.team, r.hospital_work, r.work_detail, r.description]
+                .join(' ')
+                .toLowerCase();
+              if (!hay.includes(q)) return false;
+            }
+            return true;
+          });
+      }
+
+      function renderTeamBoard() {
+        const rows = getFilteredBoardRows();
+        const uniqueStaff = new Set(rows.map((r) => (r.staff_name || '').trim().toLowerCase()).filter(Boolean));
+        const totalMins = rows.reduce((s, r) => s + (Number(r.net_ot_mins) || 0), 0);
+        const approvedCount = rows.filter((r) => r.status === 'Approved').length;
+        const pendingCount = rows.filter((r) => !r.status || r.status === 'Pending').length;
+        const flaggedCount = rows.filter((r) => r.status === 'Flagged').length;
+
+        boardEl.statWorks.textContent = String(rows.length);
+        boardEl.statStaff.textContent = String(uniqueStaff.size);
+        boardEl.statHours.textContent = formatShortDuration(totalMins);
+        boardEl.statStatus.textContent =
+          approvedCount + ' ✓ · ' + pendingCount + ' ⏳' + (flaggedCount > 0 ? ' · ' + flaggedCount + ' ⚑' : '');
+
+        if (boardState.supervisorUnlocked) {
+          boardEl.thActions.classList.remove('hidden');
+          boardEl.btnSupervisor.textContent = '🔓 Supervisor Unlocked';
+          boardEl.btnSupervisor.className = 'text-xs font-semibold bg-emerald-600/25 hover:bg-emerald-600/35 text-emerald-200 border border-emerald-400/50 rounded-lg px-3 py-1.5 transition cursor-pointer';
+        } else {
+          boardEl.thActions.classList.add('hidden');
+          boardEl.btnSupervisor.textContent = '🔒 Supervisor Mode';
+          boardEl.btnSupervisor.className = 'text-xs font-semibold bg-[#152752] hover:bg-[#1e3770] text-blue-200 border border-blue-400/40 rounded-lg px-3 py-1.5 transition cursor-pointer';
+        }
+
+        const colSpan = boardState.supervisorUnlocked ? 8 : 7;
+        if (boardState.loading) {
+          boardEl.tbody.innerHTML = `<tr><td colspan="${colSpan}" class="py-8 text-center text-blue-300">Loading live team records...</td></tr>`;
+          return;
+        }
+        if (rows.length === 0) {
+          boardEl.tbody.innerHTML = `<tr><td colspan="${colSpan}" class="py-8 text-center text-blue-300/65">No matching records found.</td></tr>`;
+          return;
+        }
+
+        boardEl.tbody.innerHTML = rows
+          .map((r) => {
+            const isWeekend = r.day_type === 'Weekend Duty';
+            const typeBadge = isWeekend
+              ? '<span class="inline-block px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/40 text-[10px] font-semibold">Weekend</span>'
+              : '<span class="inline-block px-2 py-0.5 rounded bg-blue-500/20 text-blue-200 border border-blue-400/40 text-[10px] font-semibold">Weekday</span>';
+
+            const st = r.status || 'Pending';
+            let statusBadge = '<span class="inline-block px-2 py-0.5 rounded bg-slate-500/20 text-slate-200 border border-slate-400/40 text-[10px] font-semibold">Pending</span>';
+            if (st === 'Approved') {
+              statusBadge = '<span class="inline-block px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-[10px] font-semibold">Approved ✓</span>';
+            } else if (st === 'Flagged') {
+              statusBadge = '<span class="inline-block px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-400/40 text-[10px] font-semibold">Flagged ⚑</span>';
+            }
+
+            const autoFlagHtml = r._autoFlags.length > 0
+              ? '<div class="mt-1 flex flex-wrap gap-1">' +
+                r._autoFlags.map((f) => `<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/40 text-[10px] font-bold">⚠ ${escapeHtml(f)}</span>`).join('') +
+                '</div>'
+              : '';
+
+            const noteHtml = r.reviewer_note
+              ? `<div class="text-[10px] text-rose-300 mt-1 italic">Note: ${escapeHtml(r.reviewer_note)}</div>`
+              : '';
+
+            const timingLines = isWeekend
+              ? `<div>Travel: ${escapeHtml(r.travel_start || '—')} → ${escapeHtml(r.travel_end || '—')}</div><div>Site: ${escapeHtml(r.start_site || '—')} → ${escapeHtml(r.finish_site || '—')}</div>`
+              : `<div>Site: ${escapeHtml(r.start_site || '—')} → ${escapeHtml(r.finish_site || '—')}</div>`;
+
+            const actionCell = boardState.supervisorUnlocked
+              ? `<td class="py-2.5 px-3 text-center whitespace-nowrap">
+                  <div class="inline-flex items-center gap-1">
+                    <button type="button" data-sup-action="Approved" data-row-id="${r.id}" title="Approve" class="px-2 py-1 rounded bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-200 text-[11px] font-bold cursor-pointer">✓</button>
+                    <button type="button" data-sup-action="Flagged" data-row-id="${r.id}" title="Flag with note" class="px-2 py-1 rounded bg-amber-600/30 hover:bg-amber-600/50 text-amber-200 text-[11px] font-bold cursor-pointer">⚑</button>
+                    <button type="button" data-sup-action="Delete" data-row-id="${r.id}" title="Delete row" class="px-2 py-1 rounded bg-rose-600/30 hover:bg-rose-600/50 text-rose-200 text-[11px] font-bold cursor-pointer">✕</button>
+                  </div>
+                </td>`
+              : '';
+
+            return `
+              <tr class="hover:bg-white/[0.03] transition">
+                <td class="py-2.5 px-3 whitespace-nowrap font-medium text-white">${escapeHtml(r.work_date || '—')}</td>
+                <td class="py-2.5 px-3">
+                  <div class="font-semibold text-white">${escapeHtml(r.staff_name || '—')}${r.nickname ? ' <span class="text-blue-300 font-normal">(' + escapeHtml(r.nickname) + ')</span>' : ''}</div>
+                  <div class="text-[11px] text-blue-300/80">${escapeHtml(r.team || '—')}</div>
+                </td>
+                <td class="py-2.5 px-3 whitespace-nowrap">${typeBadge}</td>
+                <td class="py-2.5 px-3 min-w-[180px]">
+                  <div class="font-semibold text-white">${escapeHtml(r.hospital_work || '—')}</div>
+                  ${r.work_detail ? `<div class="text-[11px] text-sky-300">${escapeHtml(r.work_detail)}</div>` : ''}
+                  ${r.description ? `<div class="text-[11px] text-blue-200/75 italic">${escapeHtml(r.description)}</div>` : ''}
+                  ${r.deduct_mins > 0 ? `<div class="text-[10px] text-rose-400">Deducted: ${formatShortDuration(r.deduct_mins)}</div>` : ''}
+                  ${autoFlagHtml}
+                </td>
+                <td class="py-2.5 px-3 whitespace-nowrap text-[11px] text-blue-200/90">${timingLines}</td>
+                <td class="py-2.5 px-3 whitespace-nowrap text-right font-bold text-emerald-400">${formatShortDuration(Number(r.net_ot_mins) || 0)}</td>
+                <td class="py-2.5 px-3 text-center whitespace-nowrap">${statusBadge}${noteHtml}</td>
+                ${actionCell}
+              </tr>
+            `;
+          })
+          .join('');
+      }
+
+      async function loadTeamBoard() {
+        if (!supabaseClient) {
+          showToast('Supabase client not loaded');
+          return;
+        }
+        boardState.loading = true;
+        renderTeamBoard();
+        const { data, error } = await supabaseClient
+          .from('ot_records')
+          .select('*')
+          .order('work_date', { ascending: true })
+          .order('created_at', { ascending: true });
+        boardState.loading = false;
+        if (error) {
+          console.error(error);
+          showToast('Error loading board: ' + error.message);
+          boardState.rows = [];
+        } else {
+          boardState.rows = data || [];
+        }
+        renderTeamBoard();
+      }
+
+      async function handleSubmitToTeamBoard() {
+        if (!supabaseClient) {
+          showToast('Supabase connection not available');
+          return;
+        }
+        const fullName = [state.profile.name.trim(), state.profile.surname.trim()].filter(Boolean).join(' ');
+        const team = (state.profile.team || '').trim();
+        if (!fullName) {
+          showToast('Please enter your Name before submitting');
+          el.userName.focus();
+          return;
+        }
+        if (!team) {
+          showToast('Please select your Team before submitting');
+          if (el.userTeam) el.userTeam.focus();
+          return;
+        }
+
+        const dateStr = el.date.value || state.date;
+        const rowsToInsert = [];
+        state.tasks.forEach((task, idx) => {
+          const m = computeTaskMetrics(task, state.dayType);
+          const effectiveOtMins = state.dayType === 'Weekday OT' ? m.outsideWorkOtMins : m.otMins;
+          if (effectiveOtMins === null) return;
+          const isWeekday = state.dayType === 'Weekday OT';
+          rowsToInsert.push({
+            work_date: dateStr,
+            team: team,
+            staff_name: fullName,
+            nickname: state.profile.nickname.trim(),
+            day_type: state.dayType,
+            hospital_work: getTaskDisplayTitle(task, idx),
+            work_detail: getWorkDetailLabel(task),
+            travel_start: isWeekday ? '' : (task.excludeStart ? 'Excluded' : (m.start ? m.start.formatted : '')),
+            start_site: task.excludeArrive ? 'Excluded' : (m.arrive ? m.arrive.formatted : ''),
+            finish_site: task.excludeDepart ? 'Excluded' : (m.depart ? m.depart.formatted : ''),
+            travel_end: isWeekday ? '' : (task.excludeArriveBack ? 'Excluded' : (m.arriveBack ? m.arriveBack.formatted : '')),
+            deduct_mins: m.deductMins || 0,
+            net_ot_mins: effectiveOtMins || 0,
+            description: String(task.description || '').trim(),
+            status: 'Pending',
+            reviewer_note: ''
+          });
+        });
+
+        if (rowsToInsert.length === 0) {
+          showToast('Enter valid start and finish times for at least one work');
+          return;
+        }
+
+        boardEl.btnSubmitTeam.disabled = true;
+        boardEl.btnSubmitTeam.textContent = 'Submitting...';
+        const { error } = await supabaseClient.from('ot_records').insert(rowsToInsert);
+        boardEl.btnSubmitTeam.disabled = false;
+        boardEl.btnSubmitTeam.innerHTML = '<span>☁ Submit to Live Team Board</span>';
+
+        if (error) {
+          console.error(error);
+          showToast('Submit failed: ' + error.message);
+          return;
+        }
+
+        // Also save to local Saved OT History for personal backup
+        handleAddLog();
+        showToast('Submitted ' + rowsToInsert.length + (rowsToInsert.length === 1 ? ' work' : ' works') + ' to Live Team Board!');
+      }
+
+      async function handleExportMasterExcel() {
+        const rows = getFilteredBoardRows();
+        if (rows.length === 0) {
+          showToast('No filtered rows to export');
+          return;
+        }
+        if (!window.ExcelJS || !window.ExcelJS.Workbook) {
+          showToast('ExcelJS not loaded — check internet connection');
+          return;
+        }
+
+        const wb = new window.ExcelJS.Workbook();
+        wb.creator = 'OT Work Record Master';
+        wb.created = new Date();
+
+        // Tab 1: Summary by Staff
+        const wsSum = wb.addWorksheet('Summary by Staff', { views: [{ state: 'frozen', ySplit: 2 }] });
+        wsSum.columns = [
+          { width: 16 },
+          { width: 26 },
+          { width: 14 },
+          { width: 14 },
+          { width: 16 },
+          { width: 14 },
+          { width: 16 },
+          { width: 18 }
+        ];
+        wsSum.mergeCells('A1:H1');
+        wsSum.getCell('A1').value = 'Master OT Summary (' + rows.length + ' works)';
+        wsSum.getCell('A1').fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F1D3D' } };
+        wsSum.getCell('A1').font = { name: 'Inter', size: 14, bold: true, color: { argb: 'FFFFFFFF' } };
+        wsSum.getRow(1).height = 28;
+
+        const sumHdr = wsSum.addRow(['Team', 'Staff Name', 'Nickname', 'Weekday Works', 'Weekday OT (hrs)', 'Weekend Works', 'Weekend OT (hrs)', 'Total Net OT (hrs)']);
+        sumHdr.height = 24;
+        sumHdr.eachCell((c) => {
+          c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF172E63' } };
+          c.font = { name: 'Inter', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+          c.alignment = { vertical: 'middle', horizontal: 'center' };
+        });
+
+        const byStaff = {};
+        rows.forEach((r) => {
+          const key = (r.team || '') + '||' + (r.staff_name || '');
+          if (!byStaff[key]) {
+            byStaff[key] = { team: r.team || '', name: r.staff_name || '', nick: r.nickname || '', wdCount: 0, wdMins: 0, weCount: 0, weMins: 0 };
+          }
+          if (r.day_type === 'Weekend Duty') {
+            byStaff[key].weCount++;
+            byStaff[key].weMins += Number(r.net_ot_mins) || 0;
+          } else {
+            byStaff[key].wdCount++;
+            byStaff[key].wdMins += Number(r.net_ot_mins) || 0;
+          }
+        });
+
+        Object.values(byStaff)
+          .sort((a, b) => a.team.localeCompare(b.team) || a.name.localeCompare(b.name))
+          .forEach((s) => {
+            const totalHrs = Number(((s.wdMins + s.weMins) / 60).toFixed(2));
+            const r = wsSum.addRow([
+              s.team,
+              s.name,
+              s.nick,
+              s.wdCount,
+              Number((s.wdMins / 60).toFixed(2)),
+              s.weCount,
+              Number((s.weMins / 60).toFixed(2)),
+              totalHrs
+            ]);
+            r.eachCell((c, idx) => {
+              c.alignment = { vertical: 'middle', horizontal: idx <= 3 ? 'left' : 'right' };
+              if (idx === 8) c.font = { name: 'Inter', size: 10, bold: true };
+            });
+          });
+
+        // Tab 2: All Works
+        const wsAll = wb.addWorksheet('All Works', { views: [{ state: 'frozen', ySplit: 2 }] });
+        wsAll.columns = [
+          { width: 13 }, { width: 14 }, { width: 22 }, { width: 12 }, { width: 14 },
+          { width: 28 }, { width: 22 }, { width: 13 }, { width: 13 }, { width: 13 },
+          { width: 13 }, { width: 12 }, { width: 14 }, { width: 12 }, { width: 22 }
+        ];
+        wsAll.mergeCells('A1:O1');
+        wsAll.getCell('A1').value = 'All Submitted OT Works (' + rows.length + ' rows)';
+        wsAll.getCell('A1').fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F1D3D' } };
+        wsAll.getCell('A1').font = { name: 'Inter', size: 14, bold: true, color: { argb: 'FFFFFFFF' } };
+        wsAll.getRow(1).height = 28;
+
+        const allHdr = wsAll.addRow([
+          'Date', 'Team', 'Staff Name', 'Nickname', 'Duty Type',
+          'Hospital / Work', 'Details', 'Travel Start', 'Start Site', 'Finish Site',
+          'Travel End', 'Deduct (m)', 'Net OT (hrs)', 'Status', 'Reviewer Note'
+        ]);
+        allHdr.height = 24;
+        allHdr.eachCell((c) => {
+          c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF172E63' } };
+          c.font = { name: 'Inter', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+          c.alignment = { vertical: 'middle', horizontal: 'center' };
+        });
+
+        rows.forEach((r) => {
+          wsAll.addRow([
+            r.work_date || '',
+            r.team || '',
+            r.staff_name || '',
+            r.nickname || '',
+            r.day_type || '',
+            r.hospital_work || '',
+            r.work_detail || '',
+            r.travel_start || '',
+            r.start_site || '',
+            r.finish_site || '',
+            r.travel_end || '',
+            Number(r.deduct_mins) || 0,
+            Number(((Number(r.net_ot_mins) || 0) / 60).toFixed(2)),
+            r.status || 'Pending',
+            r.reviewer_note || ''
+          ]);
+        });
+
+        const buffer = await wb.xlsx.writeBuffer();
+        const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'Master-OT-Board-' + new Date().toISOString().slice(0, 10) + '.xlsx';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Downloaded Master Excel (' + rows.length + ' works)');
+      }
+
+      boardEl.btnSubmitTeam.addEventListener('click', handleSubmitToTeamBoard);
+      boardEl.btnRefresh.addEventListener('click', loadTeamBoard);
+      boardEl.btnMasterExcel.addEventListener('click', handleExportMasterExcel);
+
+      boardEl.btnWeekendQuick.addEventListener('click', () => {
+        const now = new Date();
+        const day = now.getDay(); // 0 Sun .. 6 Sat
+        const satOffset = day === 0 ? -1 : 6 - day;
+        const sat = new Date(now);
+        sat.setDate(now.getDate() + satOffset);
+        const sun = new Date(sat);
+        sun.setDate(sat.getDate() + 1);
+        boardEl.filterDayType.value = 'Weekend Duty';
+        boardEl.filterDateFrom.value = sat.toISOString().slice(0, 10);
+        boardEl.filterDateTo.value = sun.toISOString().slice(0, 10);
+        renderTeamBoard();
+        showToast('Filtered to Weekend Duty (ส่งไม้)');
+      });
+
+      boardEl.btnSupervisor.addEventListener('click', () => {
+        if (boardState.supervisorUnlocked) {
+          boardState.supervisorUnlocked = false;
+          renderTeamBoard();
+          showToast('Supervisor Mode locked');
+          return;
+        }
+        const entered = window.prompt('Enter Supervisor PIN:');
+        if (entered === SUPERVISOR_PIN) {
+          boardState.supervisorUnlocked = true;
+          renderTeamBoard();
+          showToast('Supervisor Mode unlocked');
+        } else if (entered !== null) {
+          showToast('Incorrect PIN');
+        }
+      });
+
+      [
+        boardEl.filterTeam,
+        boardEl.filterDayType,
+        boardEl.filterStatus,
+        boardEl.filterDateFrom,
+        boardEl.filterDateTo,
+        boardEl.filterSearch
+      ].forEach((ctrl) => {
+        ctrl.addEventListener('input', renderTeamBoard);
+        ctrl.addEventListener('change', renderTeamBoard);
+      });
+
+      boardEl.tbody.addEventListener('click', async (e) => {
+        const btn = e.target.closest('[data-sup-action]');
+        if (!btn || !boardState.supervisorUnlocked || !supabaseClient) return;
+        const action = btn.getAttribute('data-sup-action');
+        const rowId = Number(btn.getAttribute('data-row-id'));
+        if (!rowId) return;
+
+        if (action === 'Delete') {
+          if (!window.confirm('Delete this submitted record from the Live Team Board?')) return;
+          const { error } = await supabaseClient.from('ot_records').delete().eq('id', rowId);
+          if (error) showToast('Delete failed: ' + error.message);
+          else {
+            showToast('Record deleted');
+            loadTeamBoard();
+          }
+          return;
+        }
+
+        let note = '';
+        if (action === 'Flagged') {
+          const input = window.prompt('Optional note for teammate (why is this flagged?):', '');
+          if (input === null) return;
+          note = input.trim();
+        }
+
+        const { error } = await supabaseClient
+          .from('ot_records')
+          .update({ status: action, reviewer_note: note })
+          .eq('id', rowId);
+        if (error) showToast('Update failed: ' + error.message);
+        else {
+          showToast('Marked as ' + action);
+          loadTeamBoard();
+        }
+      });
+
+      populateTeamDropdowns();
 
       // Init
       closeModal();
