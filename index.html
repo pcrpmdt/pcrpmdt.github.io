@@ -268,6 +268,38 @@
       background: #60a5fa;
     }
 
+    @keyframes demoCaretBlink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+    .demo-caret {
+      display: inline-block;
+      width: 1.5px;
+      height: 11px;
+      background-color: #60a5fa;
+      margin-left: 1px;
+      vertical-align: middle;
+      animation: demoCaretBlink 0.75s infinite;
+    }
+    .demo-tap {
+      transform: scale(0.93) !important;
+      box-shadow: 0 0 0 4px rgba(96, 165, 250, 0.55) !important;
+    }
+    .demo-row-item {
+      transition: max-height 0.35s ease, opacity 0.3s ease, margin 0.35s ease, padding 0.35s ease, border-width 0.3s ease;
+      max-height: 52px;
+      overflow: hidden;
+    }
+    .demo-row-item.demo-collapsed {
+      max-height: 0 !important;
+      opacity: 0 !important;
+      margin-top: 0 !important;
+      margin-bottom: 0 !important;
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+      border-width: 0 !important;
+    }
+
     @media print {
       body {
         background: #ffffff;
@@ -889,7 +921,7 @@
       const STORAGE_KEY = 'private_ot_work_records_v3';
       const PROFILE_KEY = 'private_ot_user_profile_v1';
       const VERSION_KEY = 'private_ot_app_version';
-      const APP_VERSION = '3.7';
+      const APP_VERSION = '3.8';
       const MAX_WORKS_PER_PAGE = 10;
 
       const WEEKDAY_CATEGORIES = ['FU', 'Ward', 'Implant', 'Revise', 'Replacement', 'MRI', 'Others'];
@@ -3708,187 +3740,714 @@
       });
       el.btnCopyAppLink.addEventListener('click', handleCopyAppLink);
 
-      // Scrollable Step-by-Step Animated Instructions Modal (8 Steps)
+      // Scrollable Step-by-Step Animated Instructions Modal (8 Sequential Looping Steps)
       const INSTRUCTION_STEPS = [
         {
+          id: 'step1',
           badge: 'Step 1',
           tag: 'Profile & Duty',
           title: 'Enter Profile, Team & Duty Type',
-          desc: 'Fill in your Name, Surname, Nickname*, optional local ID, and select your Team*, then choose Weekday OT or Weekend Duty. For privacy, Name, Surname & ID stay on your device only.',
+          desc: 'Type your Name, Surname, Nickname*, optional local ID, select your Team*, and tap Weekday OT or Weekend Duty. For privacy, Name, Surname & ID stay on your device only.',
           visual: `
-            <div class="w-full max-w-xs space-y-2">
+            <div class="w-full max-w-xs space-y-2" data-demo="step1">
               <div class="grid grid-cols-3 gap-1.5 text-[10px]">
-                <span class="bg-[#0f1d3d] border border-[#2d4882] rounded-lg px-2 py-1 text-blue-200 text-center">Name</span>
-                <span class="bg-[#0f1d3d] border border-[#2d4882] rounded-lg px-2 py-1 text-blue-200 text-center">Surname</span>
-                <span class="bg-[#0f1d3d] border border-sky-400/70 rounded-lg px-2 py-1 text-white font-semibold text-center">Nickname*</span>
+                <div data-s1="name" class="bg-[#0f1d3d] border border-[#2d4882] rounded-lg px-2 py-1.5 text-blue-300/45 text-left truncate transition-all duration-200">Name</div>
+                <div data-s1="surname" class="bg-[#0f1d3d] border border-[#2d4882] rounded-lg px-2 py-1.5 text-blue-300/45 text-left truncate transition-all duration-200">Surname</div>
+                <div data-s1="nick" class="bg-[#0f1d3d] border border-[#2d4882] rounded-lg px-2 py-1.5 text-blue-300/45 text-left truncate transition-all duration-200">Nickname*</div>
               </div>
               <div class="grid grid-cols-2 gap-1.5 text-[10px]">
-                <span class="bg-[#0f1d3d] border border-[#2d4882] rounded-lg px-2 py-1 text-blue-300/80 text-center">ID (local only)</span>
-                <span class="bg-[#152752] border border-sky-400/70 rounded-lg px-2 py-1 text-white font-semibold text-center">Team 1 ▾</span>
+                <div data-s1="id" class="bg-[#0f1d3d] border border-[#2d4882] rounded-lg px-2 py-1.5 text-blue-300/45 text-left truncate transition-all duration-200">ID (local)</div>
+                <div data-s1="team" class="bg-[#0f1d3d] border border-[#2d4882] rounded-lg px-2 py-1.5 text-blue-300/45 flex items-center justify-between transition-all duration-200">
+                  <span data-s1="team-text">Select Team...</span>
+                  <span class="text-[9px] text-blue-300">▾</span>
+                </div>
               </div>
               <div class="flex items-center justify-center gap-2 pt-0.5">
-                <span class="px-3 py-1 rounded-lg border-2 border-blue-400 bg-[#172e63] text-[11px] font-bold text-white anim-pulse-blue">Weekday OT</span>
-                <span class="px-3 py-1 rounded-lg border border-amber-400/50 text-[11px] font-semibold text-amber-200">Weekend Duty</span>
+                <span data-s1="weekday" class="px-3 py-1 rounded-lg border-2 border-transparent bg-[#0f1d3d] text-[11px] font-semibold text-blue-300/70 transition-all duration-200">Weekday OT</span>
+                <span data-s1="weekend" class="px-3 py-1 rounded-lg border border-[#2d4882] bg-[#0f1d3d] text-[11px] font-semibold text-blue-300/60 transition-all duration-200">Weekend Duty</span>
               </div>
+              <div data-s1="caption" class="text-[10px] text-center text-sky-300/85 font-medium pt-0.5 min-h-[15px]"></div>
             </div>
           `
         },
         {
+          id: 'step2',
           badge: 'Step 2',
           tag: 'Case & Hospital',
-          title: 'Select Work Type, Device / Revise & Hospital',
-          desc: 'Tap Implant or Replacement to pick Device (PPM, ICD, CRT, CRT-D, Micra AV/VR, EV-ICD) and optional +Model, or tap Revise for Pocket / Lead details. Then search or type the Hospital Name.',
+          title: 'Select Hospital, Work Type & Device',
+          desc: 'Search or pick the Hospital Name, tap a work type (such as Implant, Replacement, Revise, or MRI), and select the device, chamber, and optional pacing details.',
           visual: `
-            <div class="w-full max-w-xs space-y-2">
-              <div class="flex flex-wrap gap-1.5 justify-center">
-                <span class="px-2.5 py-0.5 rounded-md bg-blue-600 border border-blue-300 text-[11px] font-bold text-white anim-pulse-blue">Implant</span>
-                <span class="px-2.5 py-0.5 rounded-md bg-[#0f1d3d] border border-[#2d4882] text-[11px] text-blue-300/75">Replacement</span>
-                <span class="px-2.5 py-0.5 rounded-md bg-[#0f1d3d] border border-[#2d4882] text-[11px] text-blue-300/75">Revise</span>
-                <span class="px-2.5 py-0.5 rounded-md bg-[#0f1d3d] border border-[#2d4882] text-[11px] text-blue-300/75">MRI</span>
+            <div class="w-full max-w-xs space-y-1.5" data-demo="step2">
+              <div data-s2="hosp" class="bg-[#0f1d3d] border border-[#2d4882] rounded-lg px-2.5 py-1 text-[11px] text-blue-300/50 flex items-center justify-between transition-all duration-200">
+                <span data-s2="hosp-text">Hospital Name</span>
+                <span class="text-[9px] text-blue-300">▾</span>
               </div>
-              <div class="flex flex-wrap gap-1.5 justify-center">
-                <span class="px-2 py-0.5 rounded bg-sky-600 text-[10px] font-bold text-white">Micra</span>
-                <span class="px-2 py-0.5 rounded bg-sky-600 text-[10px] font-bold text-white">Micra AV</span>
-                <span class="px-2 py-0.5 rounded bg-[#0f1d3d] border border-sky-400/50 text-[10px] text-sky-200">+ Model</span>
+              <div class="flex flex-wrap gap-1 justify-center">
+                <span data-s2="implant" class="px-2 py-0.5 rounded-md bg-[#0f1d3d] border border-[#2d4882] text-[10px] font-semibold text-blue-300/75 transition-all duration-200">Implant</span>
+                <span class="px-2 py-0.5 rounded-md bg-[#0f1d3d] border border-[#2d4882] text-[10px] text-blue-300/50">Replacement</span>
+                <span class="px-2 py-0.5 rounded-md bg-[#0f1d3d] border border-[#2d4882] text-[10px] text-blue-300/50">Revise</span>
+                <span class="px-2 py-0.5 rounded-md bg-[#0f1d3d] border border-[#2d4882] text-[10px] text-blue-300/50">MRI</span>
               </div>
-              <div class="bg-[#0f1d3d] border border-emerald-400/35 rounded-lg px-3 py-1 text-center text-[11px] font-semibold text-emerald-300 anim-float">
-                Chaopraya · Micra (Micra AV)
+              <div data-s2="subpanel" class="space-y-1 opacity-0 scale-95 transition-all duration-250 bg-[#0b1530] border border-sky-400/30 rounded-lg p-1.5">
+                <div class="flex flex-wrap gap-1 justify-center">
+                  <span data-s2="ppm" class="px-2 py-0.5 rounded bg-[#0f1d3d] border border-[#33508a] text-[9px] font-semibold text-blue-200 transition-all duration-200">PPM</span>
+                  <span class="px-2 py-0.5 rounded bg-[#0f1d3d] border border-[#33508a] text-[9px] text-blue-300/55">ICD</span>
+                  <span class="px-2 py-0.5 rounded bg-[#0f1d3d] border border-[#33508a] text-[9px] text-blue-300/55">CRT-D</span>
+                  <span class="px-2 py-0.5 rounded bg-[#0f1d3d] border border-[#33508a] text-[9px] text-blue-300/55">Micra</span>
+                </div>
+                <div data-s2="chamber-row" class="flex flex-wrap gap-1 justify-center opacity-0 transition-all duration-200">
+                  <span class="px-1.5 py-0.5 rounded bg-[#0f1d3d] border border-[#33508a] text-[9px] text-blue-300/55">Single Chamber</span>
+                  <span data-s2="dual" class="px-1.5 py-0.5 rounded bg-[#0f1d3d] border border-[#33508a] text-[9px] font-semibold text-blue-200 transition-all duration-200">Dual Chamber</span>
+                </div>
+                <div data-s2="pacing-row" class="flex flex-wrap gap-1 justify-center opacity-0 transition-all duration-200">
+                  <span class="px-1.5 py-0.5 rounded bg-[#0f1d3d] border border-[#33508a] text-[9px] text-blue-300/55">A-BBP</span>
+                  <span data-s2="rvlbbap" class="px-1.5 py-0.5 rounded bg-[#0f1d3d] border border-[#33508a] text-[9px] font-semibold text-blue-200 transition-all duration-200">RV-LBBaP</span>
+                  <span class="px-1.5 py-0.5 rounded bg-[#0f1d3d] border border-[#33508a] text-[9px] text-blue-300/55">LV-LBBaP</span>
+                </div>
               </div>
+              <div data-s2="summary" class="opacity-0 translate-y-1 transition-all duration-300 bg-[#0f1d3d] border border-emerald-400/45 rounded-lg px-2.5 py-1 text-center text-[10px] font-semibold text-emerald-300">
+                Chaopraya · PPM (Dual Chamber), RV-LBBaP
+              </div>
+              <div data-s2="caption" class="text-[10px] text-center text-sky-300/85 font-medium min-h-[15px]"></div>
             </div>
           `
         },
         {
+          id: 'step3',
           badge: 'Step 3',
           tag: 'Timings',
           title: 'Enter AM/PM Timings & Deducted Time',
-          desc: 'Type 12-hour times (HH:MM) and tap AM or PM. Tick the white ✕ box on the left to exclude a timing, or tick Deducted time to subtract break hours. Regular weekday hours (8:00 AM–5:00 PM) are automatically excluded from Weekday OT.',
+          desc: 'Fill in Start Site Time and Finish Site Time (12-hour HH:MM + AM/PM). Tick the white ✕ box on the left to exclude a timing, or tick Deducted time to subtract break hours. Regular weekday hours (8:00 AM–5:00 PM) are automatically excluded from Weekday OT.',
           visual: `
-            <div class="w-full max-w-xs space-y-2 bg-[#0f1d3d] border border-[#243b6b] rounded-xl p-3">
-              <div class="flex items-center justify-between text-xs">
-                <span class="text-blue-100 flex items-center gap-1.5"><span class="inline-block w-3.5 h-3.5 rounded border border-white/80"></span>Start Site Time</span>
-                <span class="font-bold text-white">05 : 30 <span class="bg-blue-600 px-1.5 py-0.5 rounded text-[10px]">PM</span></span>
+            <div class="w-full max-w-xs space-y-2" data-demo="step3">
+              <div class="bg-[#0f1d3d] border border-[#243b6b] rounded-xl p-3 space-y-2">
+                <div data-s3="start-row" class="flex items-center justify-between text-xs rounded-lg px-1.5 py-0.5 transition-all duration-200">
+                  <span class="text-blue-100 flex items-center gap-1.5"><span class="inline-block w-3.5 h-3.5 rounded border border-white/80"></span>Start Site Time</span>
+                  <span class="font-bold text-white flex items-center gap-1">
+                    <span data-s3="start-time" class="font-mono text-blue-300/50">-- : --</span>
+                    <span data-s3="start-pm" class="bg-[#0b1530] border border-[#2d4882] text-blue-300/60 px-1.5 py-0.5 rounded text-[9px] transition-all duration-200">PM</span>
+                  </span>
+                </div>
+                <div data-s3="finish-row" class="flex items-center justify-between text-xs rounded-lg px-1.5 py-0.5 transition-all duration-200">
+                  <span class="text-blue-100 flex items-center gap-1.5"><span class="inline-block w-3.5 h-3.5 rounded border border-white/80"></span>Finish Site Time</span>
+                  <span class="font-bold text-white flex items-center gap-1">
+                    <span data-s3="finish-time" class="font-mono text-blue-300/50">-- : --</span>
+                    <span data-s3="finish-pm" class="bg-[#0b1530] border border-[#2d4882] text-blue-300/60 px-1.5 py-0.5 rounded text-[9px] transition-all duration-200">PM</span>
+                  </span>
+                </div>
+                <div class="flex items-center justify-between text-[11px] pt-1.5 border-t border-[#243b6b]">
+                  <span data-s3="deduct" class="text-rose-400 font-semibold opacity-0 transition-opacity duration-300">Deducted (0h 30m)</span>
+                  <span data-s3="net" class="text-emerald-400 font-bold transition-all duration-300">Net: —</span>
+                </div>
               </div>
-              <div class="flex items-center justify-between text-xs">
-                <span class="text-blue-100 flex items-center gap-1.5"><span class="inline-block w-3.5 h-3.5 rounded border border-white/80"></span>Finish Site Time</span>
-                <span class="font-bold text-white">09 : 00 <span class="bg-blue-600 px-1.5 py-0.5 rounded text-[10px]">PM</span></span>
-              </div>
-              <div class="flex items-center justify-between text-[11px] pt-1.5 border-t border-[#243b6b]">
-                <span class="text-rose-400 font-semibold anim-check-pop">Deducted time (0h 30m)</span>
-                <span class="text-emerald-400 font-bold">Net: 3h 00m</span>
-              </div>
+              <div data-s3="caption" class="text-[10px] text-center text-sky-300/85 font-medium min-h-[15px]"></div>
             </div>
           `
         },
         {
+          id: 'step4',
           badge: 'Step 4',
           tag: 'Personal Log',
           title: 'Add Multiple Works & Log Your Day',
           desc: 'Tap + Add another task / work if you handled multiple cases on the same day, then tap + Log Day to save them into your local Saved OT History (automatically sorted earliest to latest).',
           visual: `
-            <div class="w-full max-w-xs space-y-2">
+            <div class="w-full max-w-xs space-y-2" data-demo="step4">
               <div class="flex items-center justify-center gap-2">
-                <span class="px-2.5 py-1 rounded-lg border border-dashed border-blue-400/70 bg-blue-500/15 text-[11px] font-semibold text-blue-200">+ Add work</span>
-                <span class="px-3 py-1 rounded-lg bg-emerald-600 text-[11px] font-bold text-white anim-pulse-blue">+ Log Day</span>
+                <span class="px-2.5 py-1 rounded-lg border border-dashed border-blue-400/60 bg-blue-500/10 text-[10px] font-semibold text-blue-200">+ Add work</span>
+                <span data-s4="log-btn" class="px-3.5 py-1 rounded-lg bg-emerald-600 text-[11px] font-bold text-white transition-all duration-200 shadow">+ Log Day</span>
               </div>
-              <div class="bg-[#0f1d3d] border border-[#243b6b] rounded-lg p-2.5 space-y-1 text-[10px]">
-                <div class="flex justify-between text-blue-200"><span>2026-11-28 · Weekday OT</span><span class="text-emerald-400 font-bold">2h 30m</span></div>
-                <div class="flex justify-between text-white font-semibold"><span>2026-11-29 · Weekend Duty</span><span class="text-emerald-400 font-bold">4h 00m</span></div>
+              <div class="bg-[#0f1d3d] border border-[#243b6b] rounded-xl p-2.5 min-h-[62px] flex flex-col justify-center">
+                <div data-s4="empty" class="text-[10px] text-blue-300/50 text-center transition-all duration-200">Saved OT History · Waiting for log...</div>
+                <div data-s4="entry" class="hidden space-y-1 opacity-0 translate-y-1 transition-all duration-300">
+                  <div class="flex items-center justify-between text-[10px]">
+                    <span class="text-white font-semibold">2026-12-01 · <span class="text-blue-300">Weekday OT</span></span>
+                    <span class="text-emerald-400 font-bold">3h 00m</span>
+                  </div>
+                  <div class="text-[10px] text-sky-300 pl-2 border-l-2 border-blue-500/60">
+                    Chaopraya Implant · PPM (Dual Chamber)
+                  </div>
+                </div>
               </div>
+              <div data-s4="caption" class="text-[10px] text-center text-sky-300/85 font-medium min-h-[15px]"></div>
             </div>
           `
         },
         {
+          id: 'step5',
           badge: 'Step 5',
           tag: 'Team Sync',
           title: 'Submit to the Live Team Board',
-          desc: 'Once your Nickname, Team, and work timings are ready, tap ☁ Submit to Live Team Board. Your entries upload immediately to the shared board and also save a backup in your Saved OT History. Only your Nickname & Team are shared.',
+          desc: 'Once your Nickname, Team, and work timings are ready, tap ☁ Submit to Live Team Board. Your entries are sent as Pending for approval and also saved locally in your Saved OT History. Only your Nickname & Team are shared.',
           visual: `
-            <div class="w-full max-w-xs space-y-2.5 text-center">
-              <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/50 text-[10px] font-semibold text-emerald-300 anim-cloud-upload">
-                <span>↑</span>
-                <span>PJ · Team 1 · 2 works synced</span>
+            <div class="w-full max-w-xs space-y-2 text-center" data-demo="step5">
+              <div data-s5="pill" class="opacity-0 translate-y-2 transition-all duration-300 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/55 text-[10px] font-semibold text-emerald-300">
+                <span data-s5="pill-icon">↑</span>
+                <span data-s5="pill-text">JJ · Team 3 · Syncing...</span>
               </div>
-              <div class="px-4 py-2 rounded-xl bg-indigo-600 border border-indigo-300/60 text-xs font-bold text-white shadow-lg anim-pulse-indigo">
+              <div data-s5="btn" class="px-4 py-2 rounded-xl bg-indigo-600 border border-indigo-300/60 text-xs font-bold text-white shadow-lg transition-all duration-200">
                 ☁ Submit to Live Team Board
               </div>
-              <div class="text-[10px] text-blue-300/80">
-                Name, Surname &amp; ID stay private on your device
+              <div data-s5="status" class="opacity-0 transition-opacity duration-300 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-slate-500/20 border border-slate-400/40 text-[10px] font-semibold text-slate-200">
+                <span>⏳ Sent · Pending Approval</span>
               </div>
+              <div data-s5="caption" class="text-[10px] text-center text-sky-300/85 font-medium min-h-[15px]"></div>
             </div>
           `
         },
         {
+          id: 'step6',
           badge: 'Step 6',
           tag: 'Live Board',
           title: 'How to Use the Live Team Board',
-          desc: 'Switch to Live Team Board at the top to verify your submitted rows anytime. It opens on the current pay period automatically—filter by Team, Duty Type, Status, or search your Nickname. Tap This Weekend to toggle weekend duty cases on/off, tap ↺ Reset Filters to return, or unlock 🔒 Reviewer Mode to approve (✓), flag (⚑), and export ⬇ Master Excel.',
+          desc: 'Switch to Live Team Board at the top to check your submitted rows anytime. Choose the current month period, filter by Team, Duty Type, or search your Nickname. Tap This Weekend to show only weekend duty rows (tap again or hit ↺ Reset Filters to see all). Submitted works appear as Pending until approved.',
           visual: `
-            <div class="w-full max-w-xs space-y-2">
+            <div class="w-full max-w-xs space-y-1.5" data-demo="step6">
               <div class="grid grid-cols-2 gap-1 bg-[#0f1d3d] border border-[#243b6b] rounded-lg p-1 text-[10px]">
-                <span class="text-center text-blue-300/70 py-0.5">My OT Form</span>
-                <span class="text-center bg-blue-600 text-white font-bold rounded py-0.5 flex items-center justify-center gap-1">
+                <span data-s6="tab-form" class="text-center bg-blue-600 text-white font-bold rounded py-0.5 transition-all duration-200">My OT Form</span>
+                <span data-s6="tab-board" class="text-center text-blue-300/75 py-0.5 rounded flex items-center justify-center gap-1 transition-all duration-200">
                   <span>Live Team Board</span>
                   <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
                 </span>
               </div>
-              <div class="flex flex-wrap items-center justify-center gap-1 text-[9px]">
-                <span class="px-2 py-0.5 rounded bg-[#152752] border border-blue-400/50 text-blue-100 font-semibold">📅 Dec 2026</span>
-                <span class="px-2 py-0.5 rounded bg-amber-400 text-[#0b1530] font-bold anim-pulse-blue">✓ This Weekend</span>
-                <span class="px-2 py-0.5 rounded bg-teal-700 text-white font-semibold">⬇ Master Excel</span>
+              <div class="flex items-center justify-between gap-1 text-[9px]">
+                <span data-s6="month" class="px-2 py-0.5 rounded bg-[#0f1d3d] border border-[#2d4882] text-blue-200 font-semibold transition-all duration-200">📅 All Time ▾</span>
+                <span data-s6="weekend-btn" class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-200 font-semibold transition-all duration-200">This Weekend</span>
+                <span data-s6="count" class="px-1.5 py-0.5 rounded bg-[#0b1530] border border-[#243b6b] text-blue-300 font-semibold">3 works</span>
               </div>
-              <div class="rounded-lg border px-2.5 py-1.5 flex items-center justify-between text-[10px] anim-row-glow">
-                <div class="text-left">
-                  <div class="text-white font-semibold">PJ · Chaopraya FU</div>
-                  <div class="text-[9px] text-blue-300/80">Team 1 · 3h 00m</div>
+              <div class="space-y-1 text-[9.5px]">
+                <div data-s6="row-wd1" class="demo-row-item rounded-lg bg-[#0f1d3d] border border-[#243b6b] px-2 py-1 flex items-center justify-between">
+                  <div class="text-left">
+                    <span class="text-white font-semibold">JJ</span>
+                    <span class="text-blue-200/80"> · Chaopraya</span>
+                    <span class="ml-1 px-1 py-0.2 rounded bg-blue-500/20 text-blue-200 text-[8px]">Weekday</span>
+                  </div>
+                  <span class="px-1.5 py-0.5 rounded bg-slate-500/20 text-slate-200 text-[8px] font-semibold">Pending</span>
                 </div>
-                <span class="px-2 py-0.5 rounded bg-emerald-500/25 border border-emerald-400/50 text-emerald-300 font-bold text-[9px]">Approved ✓</span>
+                <div data-s6="row-wd2" class="demo-row-item rounded-lg bg-[#0f1d3d] border border-[#243b6b] px-2 py-1 flex items-center justify-between">
+                  <div class="text-left">
+                    <span class="text-white font-semibold">JJ</span>
+                    <span class="text-blue-200/80"> · Siriraj</span>
+                    <span class="ml-1 px-1 py-0.2 rounded bg-blue-500/20 text-blue-200 text-[8px]">Weekday</span>
+                  </div>
+                  <span class="px-1.5 py-0.5 rounded bg-slate-500/20 text-slate-200 text-[8px] font-semibold">Pending</span>
+                </div>
+                <div data-s6="row-we1" class="demo-row-item rounded-lg bg-[#0f1d3d] border border-amber-400/35 px-2 py-1 flex items-center justify-between">
+                  <div class="text-left">
+                    <span class="text-white font-semibold">JJ</span>
+                    <span class="text-blue-200/80"> · Rama</span>
+                    <span class="ml-1 px-1 py-0.2 rounded bg-amber-500/25 text-amber-200 text-[8px]">Weekend</span>
+                  </div>
+                  <span class="px-1.5 py-0.5 rounded bg-slate-500/20 text-slate-200 text-[8px] font-semibold">Pending</span>
+                </div>
               </div>
+              <div data-s6="caption" class="text-[10px] text-center text-sky-300/85 font-medium min-h-[15px]"></div>
             </div>
           `
         },
         {
+          id: 'step7',
           badge: 'Step 7',
           tag: 'Personal Export',
           title: 'Swipe Preview & Save PDF / PNG / Excel',
           desc: 'Hold and swipe the white-blue Preview tab on the right edge (or tap it) to inspect your personal report with Weekday OT and Weekend Duty grouped cleanly (up to 10 works per page), then tap Save pdf, Save png., or Save Excel.',
           visual: `
-            <div class="w-full max-w-xs h-32 relative rounded-xl bg-[#0f1d3d] border border-[#243b6b] overflow-hidden flex items-center">
-              <div class="pl-3 text-[10px] text-blue-300/60">OT Form</div>
-              <div class="absolute right-0 top-2 bottom-2 w-48 bg-white rounded-l-xl shadow-xl border-l-2 border-blue-400 p-2 anim-swipe-demo flex flex-col justify-between">
-                <div class="bg-[#0f1d3d] text-white text-[9px] font-bold px-2 py-1 rounded">OT Work Record</div>
-                <div class="space-y-1 px-1">
-                  <div class="h-2 bg-blue-100 rounded w-full"></div>
-                  <div class="h-2 bg-gray-200 rounded w-5/6"></div>
-                  <div class="h-2 bg-amber-100 rounded w-full"></div>
+            <div class="w-full max-w-xs space-y-2" data-demo="step7">
+              <div class="w-full h-32 relative rounded-xl bg-[#0f1d3d] border border-[#243b6b] overflow-hidden flex items-center">
+                <div class="pl-3 text-[10px] text-blue-300/60">OT Form</div>
+                <div data-s7="drawer" class="absolute right-0 top-2 bottom-2 w-48 bg-white rounded-l-xl shadow-xl border-l-2 border-blue-400 p-2 flex flex-col justify-between transition-transform duration-500 translate-x-[86%]">
+                  <div class="bg-[#0f1d3d] text-white text-[9px] font-bold px-2 py-1 rounded flex justify-between">
+                    <span>OT Work Record</span>
+                    <span class="text-sky-300">JJ</span>
+                  </div>
+                  <div class="space-y-1 px-1">
+                    <div class="h-2 bg-blue-100 rounded w-full"></div>
+                    <div class="h-2 bg-gray-200 rounded w-5/6"></div>
+                    <div class="h-2 bg-amber-100 rounded w-full"></div>
+                  </div>
+                  <div class="flex gap-1">
+                    <span data-s7="pdf" class="flex-1 text-center bg-blue-600 text-white text-[8px] font-bold py-0.5 rounded transition-all duration-200">PDF</span>
+                    <span data-s7="png" class="flex-1 text-center bg-[#152752] text-white text-[8px] font-bold py-0.5 rounded transition-all duration-200">PNG</span>
+                    <span data-s7="xlsx" class="flex-1 text-center bg-teal-700 text-white text-[8px] font-bold py-0.5 rounded transition-all duration-200">XLSX</span>
+                  </div>
                 </div>
-                <div class="flex gap-1">
-                  <span class="flex-1 text-center bg-blue-600 text-white text-[8px] font-bold py-0.5 rounded">PDF</span>
-                  <span class="flex-1 text-center bg-[#152752] text-white text-[8px] font-bold py-0.5 rounded">PNG</span>
-                  <span class="flex-1 text-center bg-teal-700 text-white text-[8px] font-bold py-0.5 rounded">XLSX</span>
-                </div>
+                <div data-s7="handle" class="absolute right-0 top-1/2 -translate-y-1/2 bg-gradient-to-br from-white to-blue-400 text-[#0f1d3d] text-[9px] font-bold px-1.5 py-3 rounded-l-lg shadow transition-all duration-200">«</div>
               </div>
-              <div class="absolute right-0 top-1/2 -translate-y-1/2 bg-gradient-to-br from-white to-blue-400 text-[#0f1d3d] text-[9px] font-bold px-1.5 py-3 rounded-l-lg shadow">«</div>
+              <div data-s7="caption" class="text-[10px] text-center text-sky-300/85 font-medium min-h-[15px]"></div>
             </div>
           `
         },
         {
+          id: 'step8',
           badge: 'Step 8',
           tag: 'Backup',
           title: 'Backup & Import Your Data File',
           desc: 'Use Download data file to save a local .json backup of all your Saved OT History and profile, and tap Import file anytime to restore your records on another browser or phone.',
           visual: `
-            <div class="w-full max-w-xs space-y-2.5 text-center">
+            <div class="w-full max-w-xs space-y-2 text-center" data-demo="step8">
               <div class="flex items-center justify-center gap-2.5">
-                <span class="px-3 py-1.5 rounded-lg bg-[#152752] border border-blue-400/60 text-[11px] font-semibold text-blue-100 anim-pulse-blue">Download data file</span>
-                <span class="px-3 py-1.5 rounded-lg bg-[#152752] border border-sky-400/60 text-[11px] font-semibold text-sky-200 anim-float">Import file</span>
+                <span data-s8="dl" class="px-3 py-1.5 rounded-lg bg-[#152752] border border-blue-400/60 text-[11px] font-semibold text-blue-100 transition-all duration-200">Download data file</span>
+                <span data-s8="imp" class="px-3 py-1.5 rounded-lg bg-[#152752] border border-sky-400/60 text-[11px] font-semibold text-sky-200 transition-all duration-200">Import file</span>
               </div>
-              <div class="bg-[#0f1d3d] border border-[#243b6b] rounded-lg px-3 py-1.5 text-[10px] text-blue-200/85">
-                Name_OT-work-data.json → restores Saved OT History
+              <div data-s8="file" class="opacity-0 translate-y-1 transition-all duration-300 bg-[#0f1d3d] border border-[#243b6b] rounded-lg px-3 py-1.5 text-[10px] text-blue-200">
+                Somjai_OT-work-data.json
               </div>
+              <div data-s8="caption" class="text-[10px] text-center text-sky-300/85 font-medium min-h-[15px]"></div>
             </div>
           `
         }
       ];
+
+      let instAnimTimers = [];
+      let instAnimActive = false;
+
+      function stopInstructionAnimations() {
+        instAnimActive = false;
+        instAnimTimers.forEach((id) => clearTimeout(id));
+        instAnimTimers = [];
+      }
+
+      function scheduleDemo(fn, delay) {
+        const id = setTimeout(() => {
+          if (!instAnimActive) return;
+          fn();
+        }, delay);
+        instAnimTimers.push(id);
+      }
+
+      function typeIntoEl(node, fullText, startMs, charMs) {
+        for (let i = 1; i <= fullText.length; i++) {
+          scheduleDemo(() => {
+            if (!node) return;
+            node.classList.remove('text-blue-300/45');
+            node.classList.add('text-white', 'font-semibold', 'border-sky-400');
+            node.innerHTML = escapeHtml(fullText.slice(0, i)) + '<span class="demo-caret"></span>';
+          }, startMs + (i - 1) * charMs);
+        }
+        const endMs = startMs + fullText.length * charMs + 140;
+        scheduleDemo(() => {
+          if (!node) return;
+          node.textContent = fullText;
+          node.classList.remove('border-sky-400');
+          node.classList.add('border-blue-400/60');
+        }, endMs);
+        return endMs;
+      }
+
+      function tapFeedback(node, atMs) {
+        scheduleDemo(() => { if (node) node.classList.add('demo-tap'); }, atMs);
+        scheduleDemo(() => { if (node) node.classList.remove('demo-tap'); }, atMs + 220);
+      }
+
+      function startStep1Loop(root) {
+        const q = (k) => root.querySelector('[data-s1="' + k + '"]');
+        function run() {
+          const nameEl = q('name'), surEl = q('surname'), nickEl = q('nick'), idEl = q('id');
+          const teamEl = q('team'), teamText = q('team-text'), wdEl = q('weekday'), cap = q('caption');
+          if (!nameEl) return;
+
+          // Reset
+          [
+            [nameEl, 'Name'],
+            [surEl, 'Surname'],
+            [nickEl, 'Nickname*'],
+            [idEl, 'ID (local)']
+          ].forEach(([n, ph]) => {
+            n.textContent = ph;
+            n.className = 'bg-[#0f1d3d] border border-[#2d4882] rounded-lg px-2 py-1.5 text-blue-300/45 text-left truncate transition-all duration-200';
+          });
+          teamText.textContent = 'Select Team...';
+          teamEl.className = 'bg-[#0f1d3d] border border-[#2d4882] rounded-lg px-2 py-1.5 text-blue-300/45 flex items-center justify-between transition-all duration-200';
+          wdEl.className = 'px-3 py-1 rounded-lg border-2 border-transparent bg-[#0f1d3d] text-[11px] font-semibold text-blue-300/70 transition-all duration-200';
+          cap.textContent = '1. Type Name: Somjai';
+
+          let t = 350;
+          t = typeIntoEl(nameEl, 'Somjai', t, 90);
+
+          scheduleDemo(() => { cap.textContent = '2. Type Surname: Jaiyen'; }, t + 120);
+          t = typeIntoEl(surEl, 'Jaiyen', t + 200, 90);
+
+          scheduleDemo(() => { cap.textContent = '3. Type Nickname: JJ'; }, t + 120);
+          t = typeIntoEl(nickEl, 'JJ', t + 200, 120);
+
+          scheduleDemo(() => { cap.textContent = '4. Type ID: 999999 (local only)'; }, t + 120);
+          t = typeIntoEl(idEl, '999999', t + 200, 85);
+
+          scheduleDemo(() => { cap.textContent = '5. Select Team 3'; }, t + 160);
+          tapFeedback(teamEl, t + 260);
+          scheduleDemo(() => {
+            teamText.textContent = 'Team 3';
+            teamEl.className = 'bg-[#152752] border border-sky-400 rounded-lg px-2 py-1.5 text-white font-semibold flex items-center justify-between transition-all duration-200';
+          }, t + 420);
+
+          const wdAt = t + 900;
+          scheduleDemo(() => { cap.textContent = '6. Click Weekday OT'; }, wdAt - 100);
+          tapFeedback(wdEl, wdAt);
+          scheduleDemo(() => {
+            wdEl.className = 'px-3 py-1 rounded-lg border-2 border-blue-400 bg-[#172e63] text-[11px] font-bold text-white shadow-md shadow-blue-950/60 transition-all duration-200';
+          }, wdAt + 140);
+
+          scheduleDemo(run, wdAt + 1900);
+        }
+        run();
+      }
+
+      function startStep2Loop(root) {
+        const q = (k) => root.querySelector('[data-s2="' + k + '"]');
+        function run() {
+          const hosp = q('hosp'), hospText = q('hosp-text'), imp = q('implant');
+          const sub = q('subpanel'), ppm = q('ppm'), chRow = q('chamber-row'), dual = q('dual');
+          const paceRow = q('pacing-row'), rvl = q('rvlbbap'), sum = q('summary'), cap = q('caption');
+          if (!hosp) return;
+
+          // Reset
+          hospText.textContent = 'Hospital Name';
+          hosp.className = 'bg-[#0f1d3d] border border-[#2d4882] rounded-lg px-2.5 py-1 text-[11px] text-blue-300/50 flex items-center justify-between transition-all duration-200';
+          imp.className = 'px-2 py-0.5 rounded-md bg-[#0f1d3d] border border-[#2d4882] text-[10px] font-semibold text-blue-300/75 transition-all duration-200';
+          sub.classList.add('opacity-0', 'scale-95');
+          ppm.className = 'px-2 py-0.5 rounded bg-[#0f1d3d] border border-[#33508a] text-[9px] font-semibold text-blue-200 transition-all duration-200';
+          chRow.classList.add('opacity-0');
+          dual.className = 'px-1.5 py-0.5 rounded bg-[#0f1d3d] border border-[#33508a] text-[9px] font-semibold text-blue-200 transition-all duration-200';
+          paceRow.classList.add('opacity-0');
+          rvl.className = 'px-1.5 py-0.5 rounded bg-[#0f1d3d] border border-[#33508a] text-[9px] font-semibold text-blue-200 transition-all duration-200';
+          sum.classList.add('opacity-0', 'translate-y-1');
+          cap.textContent = '1. Select Hospital: Chaopraya';
+
+          // 1. Hospital Chaopraya
+          tapFeedback(hosp, 350);
+          scheduleDemo(() => {
+            hospText.textContent = 'Chaopraya';
+            hosp.className = 'bg-[#152752] border border-sky-400 rounded-lg px-2.5 py-1 text-[11px] text-white font-semibold flex items-center justify-between transition-all duration-200';
+          }, 520);
+
+          // 2. Click Implant
+          scheduleDemo(() => { cap.textContent = '2. Click Implant'; }, 1050);
+          tapFeedback(imp, 1150);
+          scheduleDemo(() => {
+            imp.className = 'px-2 py-0.5 rounded-md bg-blue-600 border border-blue-300 text-[10px] font-bold text-white transition-all duration-200';
+            sub.classList.remove('opacity-0', 'scale-95');
+          }, 1320);
+
+          // 3. Click PPM
+          scheduleDemo(() => { cap.textContent = '3. Select Device: PPM'; }, 1850);
+          tapFeedback(ppm, 1950);
+          scheduleDemo(() => {
+            ppm.className = 'px-2 py-0.5 rounded bg-sky-600 border border-sky-300 text-[9px] font-bold text-white transition-all duration-200';
+            chRow.classList.remove('opacity-0');
+            paceRow.classList.remove('opacity-0');
+          }, 2120);
+
+          // 4. Click Dual Chamber
+          scheduleDemo(() => { cap.textContent = '4. Select Dual Chamber'; }, 2650);
+          tapFeedback(dual, 2750);
+          scheduleDemo(() => {
+            dual.className = 'px-1.5 py-0.5 rounded bg-sky-600 border border-sky-300 text-[9px] font-bold text-white transition-all duration-200';
+          }, 2920);
+
+          // 5. Click RV-LBBaP
+          scheduleDemo(() => { cap.textContent = '5. Select RV-LBBaP'; }, 3450);
+          tapFeedback(rvl, 3550);
+          scheduleDemo(() => {
+            rvl.className = 'px-1.5 py-0.5 rounded bg-sky-600 border border-sky-300 text-[9px] font-bold text-white transition-all duration-200';
+          }, 3720);
+
+          // 6. Show green summary box
+          scheduleDemo(() => {
+            cap.textContent = '6. Case details ready!';
+            sum.classList.remove('opacity-0', 'translate-y-1');
+          }, 4200);
+
+          scheduleDemo(run, 6300);
+        }
+        run();
+      }
+
+      function startStep3Loop(root) {
+        const q = (k) => root.querySelector('[data-s3="' + k + '"]');
+        function run() {
+          const sRow = q('start-row'), sTime = q('start-time'), sPm = q('start-pm');
+          const fRow = q('finish-row'), fTime = q('finish-time'), fPm = q('finish-pm');
+          const ded = q('deduct'), net = q('net'), cap = q('caption');
+          if (!sTime) return;
+
+          // Reset
+          sRow.className = 'flex items-center justify-between text-xs rounded-lg px-1.5 py-0.5 transition-all duration-200';
+          fRow.className = 'flex items-center justify-between text-xs rounded-lg px-1.5 py-0.5 transition-all duration-200';
+          sTime.textContent = '-- : --';
+          sTime.className = 'font-mono text-blue-300/50';
+          sPm.className = 'bg-[#0b1530] border border-[#2d4882] text-blue-300/60 px-1.5 py-0.5 rounded text-[9px] transition-all duration-200';
+          fTime.textContent = '-- : --';
+          fTime.className = 'font-mono text-blue-300/50';
+          fPm.className = 'bg-[#0b1530] border border-[#2d4882] text-blue-300/60 px-1.5 py-0.5 rounded text-[9px] transition-all duration-200';
+          ded.classList.add('opacity-0');
+          net.textContent = 'Net: —';
+          cap.textContent = '1. Fill Start Site Time';
+
+          // 1. Start Site Time: 05:30 PM
+          scheduleDemo(() => {
+            sRow.classList.add('bg-blue-500/15');
+            sTime.className = 'font-mono text-white';
+            sTime.innerHTML = '05 : --<span class="demo-caret"></span>';
+          }, 450);
+          scheduleDemo(() => {
+            sTime.innerHTML = '05 : 30<span class="demo-caret"></span>';
+          }, 850);
+          tapFeedback(sPm, 1150);
+          scheduleDemo(() => {
+            sTime.textContent = '05 : 30';
+            sPm.className = 'bg-blue-600 border border-blue-300 text-white px-1.5 py-0.5 rounded text-[9px] font-bold transition-all duration-200';
+            sRow.classList.remove('bg-blue-500/15');
+          }, 1300);
+
+          // 2. Finish Site Time: 09:00 PM
+          scheduleDemo(() => {
+            cap.textContent = '2. Fill Finish Site Time';
+            fRow.classList.add('bg-blue-500/15');
+            fTime.className = 'font-mono text-white';
+            fTime.innerHTML = '09 : --<span class="demo-caret"></span>';
+          }, 1750);
+          scheduleDemo(() => {
+            fTime.innerHTML = '09 : 00<span class="demo-caret"></span>';
+          }, 2150);
+          tapFeedback(fPm, 2450);
+          scheduleDemo(() => {
+            fTime.textContent = '09 : 00';
+            fPm.className = 'bg-blue-600 border border-blue-300 text-white px-1.5 py-0.5 rounded text-[9px] font-bold transition-all duration-200';
+            fRow.classList.remove('bg-blue-500/15');
+            net.textContent = 'Net: 3h 30m';
+          }, 2600);
+
+          // 3. Optional Deducted Time
+          scheduleDemo(() => {
+            cap.textContent = '3. Optional break deducted → Net OT calculated';
+            ded.classList.remove('opacity-0');
+            net.textContent = 'Net: 3h 00m';
+          }, 3350);
+
+          scheduleDemo(run, 5350);
+        }
+        run();
+      }
+
+      function startStep4Loop(root) {
+        const q = (k) => root.querySelector('[data-s4="' + k + '"]');
+        function run() {
+          const btn = q('log-btn'), empty = q('empty'), entry = q('entry'), cap = q('caption');
+          if (!btn) return;
+
+          // Reset
+          btn.textContent = '+ Log Day';
+          btn.className = 'px-3.5 py-1 rounded-lg bg-emerald-600 text-[11px] font-bold text-white transition-all duration-200 shadow';
+          empty.classList.remove('hidden');
+          entry.classList.add('hidden', 'opacity-0', 'translate-y-1');
+          cap.textContent = '1. Click + Log Day';
+
+          // Click Log Day
+          tapFeedback(btn, 600);
+          scheduleDemo(() => {
+            btn.textContent = '✓ Logged';
+            btn.classList.add('bg-emerald-500');
+          }, 800);
+
+          // Log appears
+          scheduleDemo(() => {
+            cap.textContent = '2. Entry saved to Saved OT History!';
+            empty.classList.add('hidden');
+            entry.classList.remove('hidden');
+            requestAnimationFrame(() => {
+              entry.classList.remove('opacity-0', 'translate-y-1');
+            });
+          }, 1150);
+
+          scheduleDemo(run, 3500);
+        }
+        run();
+      }
+
+      function startStep5Loop(root) {
+        const q = (k) => root.querySelector('[data-s5="' + k + '"]');
+        function run() {
+          const btn = q('btn'), pill = q('pill'), pillIcon = q('pill-icon'), pillText = q('pill-text');
+          const st = q('status'), cap = q('caption');
+          if (!btn) return;
+
+          // Reset
+          btn.textContent = '☁ Submit to Live Team Board';
+          btn.className = 'px-4 py-2 rounded-xl bg-indigo-600 border border-indigo-300/60 text-xs font-bold text-white shadow-lg transition-all duration-200';
+          pill.classList.add('opacity-0', 'translate-y-2');
+          pillIcon.textContent = '↑';
+          pillText.textContent = 'JJ · Team 3 · Syncing...';
+          st.classList.add('opacity-0');
+          cap.textContent = '1. Tap Submit to Live Team Board';
+
+          // Click Submit
+          tapFeedback(btn, 550);
+          scheduleDemo(() => {
+            btn.textContent = 'Submitting...';
+            btn.classList.add('bg-indigo-500');
+            pill.classList.remove('opacity-0', 'translate-y-2');
+            cap.textContent = '2. Uploading Nickname & Team only...';
+          }, 750);
+
+          // Done
+          scheduleDemo(() => {
+            btn.textContent = '✓ Submitted to Board';
+            btn.className = 'px-4 py-2 rounded-xl bg-emerald-600 border border-emerald-300/60 text-xs font-bold text-white shadow-lg transition-all duration-200';
+            pillIcon.textContent = '✓';
+            pillText.textContent = 'JJ · Team 3 · Synced';
+            st.classList.remove('opacity-0');
+            cap.textContent = '3. Sent as Pending for approval!';
+          }, 1750);
+
+          scheduleDemo(run, 3950);
+        }
+        run();
+      }
+
+      function startStep6Loop(root) {
+        const q = (k) => root.querySelector('[data-s6="' + k + '"]');
+        function run() {
+          const tabForm = q('tab-form'), tabBoard = q('tab-board');
+          const month = q('month'), wkBtn = q('weekend-btn'), count = q('count');
+          const wd1 = q('row-wd1'), wd2 = q('row-wd2'), we1 = q('row-we1'), cap = q('caption');
+          if (!tabBoard) return;
+
+          // Reset (starts on My OT Form before clicking Live Team Board)
+          tabForm.className = 'text-center bg-blue-600 text-white font-bold rounded py-0.5 transition-all duration-200';
+          tabBoard.className = 'text-center text-blue-300/75 py-0.5 rounded flex items-center justify-center gap-1 transition-all duration-200';
+          month.textContent = '📅 All Time ▾';
+          month.className = 'px-2 py-0.5 rounded bg-[#0f1d3d] border border-[#2d4882] text-blue-200 font-semibold transition-all duration-200';
+          wkBtn.textContent = 'This Weekend';
+          wkBtn.className = 'px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-200 font-semibold transition-all duration-200';
+          count.textContent = '3 works';
+          wd1.classList.remove('demo-collapsed');
+          wd2.classList.remove('demo-collapsed');
+          we1.classList.remove('demo-collapsed', 'border-amber-300', 'bg-amber-500/15');
+          cap.textContent = '1. Click Live Team Board tab';
+
+          // 1. Click Live Team Board
+          tapFeedback(tabBoard, 550);
+          scheduleDemo(() => {
+            tabForm.className = 'text-center text-blue-300/70 py-0.5 rounded transition-all duration-200';
+            tabBoard.className = 'text-center bg-blue-600 text-white font-bold rounded py-0.5 flex items-center justify-center gap-1 transition-all duration-200';
+          }, 720);
+
+          // 2. Select current month
+          scheduleDemo(() => { cap.textContent = '2. Select current month period'; }, 1350);
+          tapFeedback(month, 1450);
+          scheduleDemo(() => {
+            month.textContent = '📅 Dec 2026 (Current)';
+            month.className = 'px-2 py-0.5 rounded bg-[#152752] border border-sky-400 text-white font-semibold transition-all duration-200';
+          }, 1620);
+
+          // 3. Show 3 rows (2 Weekday + 1 Weekend)
+          scheduleDemo(() => {
+            cap.textContent = '3. Viewing 3 works (2 Weekday, 1 Weekend)';
+          }, 2200);
+
+          // 4. Click This Weekend
+          scheduleDemo(() => { cap.textContent = '4. Click This Weekend filter'; }, 3100);
+          tapFeedback(wkBtn, 3200);
+          scheduleDemo(() => {
+            wkBtn.textContent = '✓ This Weekend (ON)';
+            wkBtn.className = 'px-2 py-0.5 rounded bg-amber-400 border border-amber-200 text-[#0b1530] font-bold transition-all duration-200';
+            wd1.classList.add('demo-collapsed');
+            wd2.classList.add('demo-collapsed');
+            we1.classList.add('border-amber-300', 'bg-amber-500/15');
+            count.textContent = '1 work';
+            cap.textContent = '5. Shows only Weekend Duty (tap again to reset)';
+          }, 3400);
+
+          scheduleDemo(run, 5800);
+        }
+        run();
+      }
+
+      function startStep7Loop(root) {
+        const q = (k) => root.querySelector('[data-s7="' + k + '"]');
+        function run() {
+          const drawer = q('drawer'), handle = q('handle');
+          const pdf = q('pdf'), png = q('png'), xlsx = q('xlsx'), cap = q('caption');
+          if (!drawer) return;
+
+          // Reset
+          drawer.style.transform = 'translateX(86%)';
+          [pdf, png, xlsx].forEach((b) => b.classList.remove('ring-2', 'ring-white'));
+          cap.textContent = '1. Swipe left on right-edge Preview tab';
+
+          tapFeedback(handle, 500);
+          scheduleDemo(() => {
+            drawer.style.transform = 'translateX(0%)';
+            cap.textContent = '2. Inspect grouped report & export';
+          }, 700);
+
+          scheduleDemo(() => { pdf.classList.add('ring-2', 'ring-white'); }, 1550);
+          scheduleDemo(() => { pdf.classList.remove('ring-2', 'ring-white'); png.classList.add('ring-2', 'ring-white'); }, 2050);
+          scheduleDemo(() => { png.classList.remove('ring-2', 'ring-white'); xlsx.classList.add('ring-2', 'ring-white'); }, 2550);
+          scheduleDemo(() => {
+            xlsx.classList.remove('ring-2', 'ring-white');
+            drawer.style.transform = 'translateX(86%)';
+          }, 3350);
+
+          scheduleDemo(run, 4250);
+        }
+        run();
+      }
+
+      function startStep8Loop(root) {
+        const q = (k) => root.querySelector('[data-s8="' + k + '"]');
+        function run() {
+          const dl = q('dl'), imp = q('imp'), file = q('file'), cap = q('caption');
+          if (!dl) return;
+
+          // Reset
+          dl.className = 'px-3 py-1.5 rounded-lg bg-[#152752] border border-blue-400/60 text-[11px] font-semibold text-blue-100 transition-all duration-200';
+          imp.className = 'px-3 py-1.5 rounded-lg bg-[#152752] border border-sky-400/60 text-[11px] font-semibold text-sky-200 transition-all duration-200';
+          file.className = 'opacity-0 translate-y-1 transition-all duration-300 bg-[#0f1d3d] border border-[#243b6b] rounded-lg px-3 py-1.5 text-[10px] text-blue-200';
+          file.textContent = 'Somjai_OT-work-data.json';
+          cap.textContent = '1. Click Download data file to back up';
+
+          tapFeedback(dl, 550);
+          scheduleDemo(() => {
+            dl.classList.add('bg-blue-600', 'text-white');
+            file.classList.remove('opacity-0', 'translate-y-1');
+            file.textContent = '⬇ Somjai_OT-work-data.json saved';
+          }, 750);
+
+          scheduleDemo(() => {
+            dl.classList.remove('bg-blue-600', 'text-white');
+            cap.textContent = '2. Click Import file anytime to restore';
+          }, 1850);
+          tapFeedback(imp, 1950);
+          scheduleDemo(() => {
+            imp.classList.add('bg-sky-600', 'text-white');
+            file.className = 'transition-all duration-300 bg-emerald-500/15 border border-emerald-400/50 rounded-lg px-3 py-1.5 text-[10px] font-semibold text-emerald-300';
+            file.textContent = '✓ Saved OT History restored!';
+          }, 2150);
+
+          scheduleDemo(run, 3950);
+        }
+        run();
+      }
+
+      function startAllInstructionAnimations() {
+        stopInstructionAnimations();
+        instAnimActive = true;
+        if (!el.instStepsList) return;
+        const map = {
+          step1: startStep1Loop,
+          step2: startStep2Loop,
+          step3: startStep3Loop,
+          step4: startStep4Loop,
+          step5: startStep5Loop,
+          step6: startStep6Loop,
+          step7: startStep7Loop,
+          step8: startStep8Loop
+        };
+        Object.keys(map).forEach((key) => {
+          const root = el.instStepsList.querySelector('[data-demo="' + key + '"]');
+          if (root) map[key](root);
+        });
+      }
 
       function renderAllInstructionSteps() {
         if (!el.instStepsList) return;
@@ -3902,7 +4461,7 @@
                 ${escapeHtml(step.tag)}
               </span>
             </div>
-            <div class="min-h-[144px] rounded-xl bg-[#071026] border border-[#243b6b]/80 p-3.5 flex items-center justify-center overflow-hidden relative">
+            <div class="min-h-[168px] rounded-xl bg-[#071026] border border-[#243b6b]/80 p-3.5 flex items-center justify-center overflow-hidden relative">
               ${step.visual}
             </div>
             <div class="space-y-1">
@@ -3942,9 +4501,11 @@
           el.instScrollBody.scrollTop = 0;
           requestAnimationFrame(updateInstructionScrollProgress);
         }
+        startAllInstructionAnimations();
       }
 
       function closeInstructionsModal() {
+        stopInstructionAnimations();
         el.instructionsModal.classList.add('hidden');
         el.instructionsModal.classList.remove('flex');
       }
