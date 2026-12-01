@@ -586,6 +586,14 @@
             </button>
             <button
               type="button"
+              id="btn-board-roster"
+              title="Load private local roster (.xlsx / .csv) to fill Name, Surname & ID in Master Excel only"
+              class="text-xs font-semibold bg-[#152752] hover:bg-[#1e3770] text-sky-200 border border-sky-400/45 rounded-lg px-3 py-1.5 transition cursor-pointer"
+            >
+              📋 Local Roster
+            </button>
+            <button
+              type="button"
               id="btn-board-master-excel"
               class="text-xs font-semibold bg-teal-700 hover:bg-teal-600 text-white border border-teal-400/50 rounded-lg px-3 py-1.5 transition cursor-pointer"
             >
@@ -891,6 +899,82 @@
     </div>
   </div>
 
+  <!-- Private Local Roster Modal (Option 1: Name, Surname & ID stay strictly local for Master Excel only) -->
+  <div
+    id="roster-modal"
+    class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4 z-50"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="roster-modal-title"
+  >
+    <div class="bg-[#0f1d3d] border border-[#2d4882] rounded-2xl max-w-lg w-full max-h-[88vh] shadow-2xl overflow-hidden flex flex-col">
+      <div class="flex items-center justify-between gap-2 px-5 py-4 border-b border-[#243b6b] shrink-0">
+        <div>
+          <h3 id="roster-modal-title" class="text-base sm:text-lg font-bold text-white">Local Staff Roster (For Master Excel)</h3>
+          <p class="text-xs text-blue-300/80 mt-0.5">Maps Nickname → Name, Surname &amp; ID locally during export</p>
+        </div>
+        <button
+          type="button"
+          id="btn-close-roster"
+          aria-label="Close local roster"
+          class="text-blue-300 hover:text-white text-xl leading-none px-2 py-1 rounded-lg hover:bg-white/10 cursor-pointer"
+        >
+          &times;
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4">
+        <div class="text-xs text-emerald-200/95 bg-emerald-500/10 border border-emerald-400/35 rounded-xl px-3.5 py-2.5 leading-relaxed">
+          <strong>100% Local &amp; Private:</strong> Your roster stays saved only in this browser. Name, Surname, and ID are <strong>never</strong> uploaded to Supabase and <strong>never</strong> shown on the Live Team Board.
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            id="btn-roster-template"
+            class="bg-[#152752] hover:bg-[#1e3770] text-blue-100 border border-blue-400/50 font-semibold py-2.5 px-3 rounded-xl text-xs sm:text-sm transition cursor-pointer"
+          >
+            ⬇ Download Template (.xlsx)
+          </button>
+          <button
+            type="button"
+            id="btn-roster-upload"
+            class="bg-blue-600 hover:bg-blue-500 text-white font-semibold py-2.5 px-3 rounded-xl text-xs sm:text-sm transition cursor-pointer shadow-md shadow-blue-950/50"
+          >
+            ⬆ Load Roster (.xlsx / .csv)
+          </button>
+          <input
+            id="input-roster-file"
+            type="file"
+            accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            class="hidden"
+            aria-label="Upload local staff roster file"
+          />
+        </div>
+
+        <div class="text-[11px] text-blue-300/80 bg-[#0b1530] border border-[#243b6b] rounded-xl px-3.5 py-2.5 leading-relaxed">
+          <strong>Accepted columns:</strong> <span class="text-white">Team</span>, <span class="text-white">Nickname</span>, <span class="text-white">Name</span>, <span class="text-white">Surname</span> (or a single <span class="text-white">Full Name</span> column), and <span class="text-white">ID</span>.
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span id="roster-status-label" class="text-xs font-semibold text-blue-200">No local roster loaded</span>
+            <button
+              type="button"
+              id="btn-roster-clear"
+              class="hidden text-xs font-medium text-rose-400 hover:text-rose-300 px-2 py-1 rounded-lg hover:bg-rose-500/10 transition cursor-pointer"
+            >
+              Clear Roster
+            </button>
+          </div>
+          <div id="roster-preview-box" class="rounded-xl border border-[#243b6b] bg-[#0b1530] overflow-hidden">
+            <p class="text-xs text-blue-300/60 text-center py-4 px-3">Load your local Excel or CSV roster to automatically fill Name Surname &amp; ID when exporting Master Excel.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div
     id="toast"
@@ -921,8 +1005,9 @@
       const STORAGE_KEY = 'private_ot_work_records_v3';
       const PROFILE_KEY = 'private_ot_user_profile_v1';
       const MY_SUBMITTED_IDS_KEY = 'private_ot_my_submitted_ids_v1';
+      const LOCAL_ROSTER_KEY = 'private_ot_local_roster_v1';
       const VERSION_KEY = 'private_ot_app_version';
-      const APP_VERSION = '3.9';
+      const APP_VERSION = '4.0';
       const MAX_WORKS_PER_PAGE = 10;
 
       const WEEKDAY_CATEGORIES = ['FU', 'Ward', 'Implant', 'Revise', 'Replacement', 'MRI', 'Others'];
@@ -3140,7 +3225,7 @@
 
       function getStandaloneHtml() {
         const clone = document.documentElement.cloneNode(true);
-        ['#homescreen-modal', '#instructions-modal', '#export-modal'].forEach((sel) => {
+        ['#homescreen-modal', '#instructions-modal', '#export-modal', '#roster-modal'].forEach((sel) => {
           const node = clone.querySelector(sel);
           if (node) {
             node.classList.add('hidden');
@@ -4610,7 +4695,8 @@
         weekendToggleActive: false,
         preWeekendSnapshot: null,
         currentPeriodValue: '',
-        mySubmittedIds: new Set()
+        mySubmittedIds: new Set(),
+        roster: []
       };
 
       function loadMySubmittedIds() {
@@ -4666,7 +4752,16 @@
         btnWeekendQuick: document.getElementById('btn-board-weekend-quick'),
         btnResetFilters: document.getElementById('btn-board-reset-filters'),
         btnReviewer: document.getElementById('btn-board-reviewer'),
+        btnRoster: document.getElementById('btn-board-roster'),
         btnMasterExcel: document.getElementById('btn-board-master-excel'),
+        rosterModal: document.getElementById('roster-modal'),
+        btnCloseRoster: document.getElementById('btn-close-roster'),
+        btnRosterTemplate: document.getElementById('btn-roster-template'),
+        btnRosterUpload: document.getElementById('btn-roster-upload'),
+        inputRosterFile: document.getElementById('input-roster-file'),
+        btnRosterClear: document.getElementById('btn-roster-clear'),
+        rosterStatusLabel: document.getElementById('roster-status-label'),
+        rosterPreviewBox: document.getElementById('roster-preview-box'),
         filterPeriod: document.getElementById('filter-period'),
         filterTeam: document.getElementById('filter-team'),
         filterDayType: document.getElementById('filter-daytype'),
@@ -5109,6 +5204,410 @@
         return { monthYearTag, periodRange, bannerTag };
       }
 
+      // ============================================================
+      // LOCAL STAFF ROSTER (OPTION 1 — STRICTLY LOCAL TO BROWSER)
+      // Never uploaded to Supabase; never displayed on Live Team Board
+      // ============================================================
+      function loadLocalRoster() {
+        try {
+          const raw = localStorage.getItem(LOCAL_ROSTER_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) {
+              boardState.roster = parsed
+                .filter((item) => item && typeof item === 'object' && String(item.nickname || '').trim())
+                .map((item) => ({
+                  team: String(item.team || '').trim(),
+                  nickname: String(item.nickname || '').trim(),
+                  fullName: String(item.fullName || '').trim(),
+                  staffId: String(item.staffId || '').trim()
+                }));
+              updateRosterUi();
+              return;
+            }
+          }
+        } catch (e) {
+          // Ignore storage errors
+        }
+        boardState.roster = [];
+        updateRosterUi();
+      }
+
+      function saveLocalRoster() {
+        try {
+          localStorage.setItem(LOCAL_ROSTER_KEY, JSON.stringify(boardState.roster));
+        } catch (e) {
+          // Ignore storage quota errors
+        }
+        updateRosterUi();
+      }
+
+      function updateRosterUi() {
+        const count = boardState.roster.length;
+        if (boardEl.btnRoster) {
+          if (count > 0) {
+            boardEl.btnRoster.textContent = '📋 Roster (' + count + ')';
+            boardEl.btnRoster.className =
+              'text-xs font-semibold bg-sky-500/20 hover:bg-sky-500/30 text-sky-100 border border-sky-400/60 rounded-lg px-3 py-1.5 transition cursor-pointer';
+          } else {
+            boardEl.btnRoster.textContent = '📋 Local Roster';
+            boardEl.btnRoster.className =
+              'text-xs font-semibold bg-[#152752] hover:bg-[#1e3770] text-sky-200 border border-sky-400/45 rounded-lg px-3 py-1.5 transition cursor-pointer';
+          }
+        }
+
+        if (!boardEl.rosterStatusLabel || !boardEl.rosterPreviewBox) return;
+
+        if (count === 0) {
+          boardEl.rosterStatusLabel.textContent = 'No local roster loaded';
+          if (boardEl.btnRosterClear) boardEl.btnRosterClear.classList.add('hidden');
+          boardEl.rosterPreviewBox.innerHTML =
+            '<p class="text-xs text-blue-300/60 text-center py-4 px-3">Load your local Excel or CSV roster to automatically fill Name Surname &amp; ID when exporting Master Excel.</p>';
+          return;
+        }
+
+        boardEl.rosterStatusLabel.textContent = count + (count === 1 ? ' staff entry' : ' staff entries') + ' saved in this browser';
+        if (boardEl.btnRosterClear) boardEl.btnRosterClear.classList.remove('hidden');
+
+        const previewRows = boardState.roster.slice(0, 8);
+        const remaining = count - previewRows.length;
+        boardEl.rosterPreviewBox.innerHTML =
+          '<div class="overflow-x-auto"><table class="w-full text-left border-collapse text-[11px]">' +
+          '<thead><tr class="bg-[#172e63] text-blue-200 uppercase text-[10px]">' +
+          '<th class="py-1.5 px-2.5">Team</th><th class="py-1.5 px-2.5">Nickname</th><th class="py-1.5 px-2.5">Name Surname</th><th class="py-1.5 px-2.5">ID</th>' +
+          '</tr></thead><tbody class="divide-y divide-[#243b6b]/70 text-blue-100">' +
+          previewRows
+            .map(
+              (p) =>
+                '<tr>' +
+                '<td class="py-1.5 px-2.5 text-blue-300/85">' + escapeHtml(p.team || '—') + '</td>' +
+                '<td class="py-1.5 px-2.5 font-semibold text-white">' + escapeHtml(p.nickname) + '</td>' +
+                '<td class="py-1.5 px-2.5">' + escapeHtml(p.fullName || '—') + '</td>' +
+                '<td class="py-1.5 px-2.5 text-sky-300">' + escapeHtml(p.staffId || '—') + '</td>' +
+                '</tr>'
+            )
+            .join('') +
+          '</tbody></table></div>' +
+          (remaining > 0
+            ? '<div class="text-[10px] text-blue-300/75 text-center py-1.5 border-t border-[#243b6b]/70">+ ' + remaining + ' more staff loaded locally</div>'
+            : '');
+      }
+
+      function openRosterModal() {
+        updateRosterUi();
+        if (!boardEl.rosterModal) return;
+        boardEl.rosterModal.classList.remove('hidden');
+        boardEl.rosterModal.classList.add('flex');
+      }
+
+      function closeRosterModal() {
+        if (!boardEl.rosterModal) return;
+        boardEl.rosterModal.classList.add('hidden');
+        boardEl.rosterModal.classList.remove('flex');
+      }
+
+      function extractExcelCellText(val) {
+        if (val === null || val === undefined) return '';
+        if (typeof val === 'string' || typeof val === 'number' || typeof val === 'boolean') {
+          return String(val).trim();
+        }
+        if (typeof val === 'object') {
+          if (Array.isArray(val.richText)) {
+            return val.richText.map((part) => part.text || '').join('').trim();
+          }
+          if (val.result !== undefined && val.result !== null) {
+            return String(val.result).trim();
+          }
+          if (val.text !== undefined && val.text !== null) {
+            return String(val.text).trim();
+          }
+        }
+        return String(val).trim();
+      }
+
+      function parseCsvMatrix(text) {
+        const clean = String(text || '').replace(/^\uFEFF/, '');
+        const rows = [];
+        let row = [];
+        let field = '';
+        let inQuotes = false;
+
+        for (let i = 0; i < clean.length; i++) {
+          const ch = clean[i];
+          const next = clean[i + 1];
+          if (inQuotes) {
+            if (ch === '"' && next === '"') {
+              field += '"';
+              i++;
+            } else if (ch === '"') {
+              inQuotes = false;
+            } else {
+              field += ch;
+            }
+          } else {
+            if (ch === '"') {
+              inQuotes = true;
+            } else if (ch === ',') {
+              row.push(field.trim());
+              field = '';
+            } else if (ch === '\r' && next === '\n') {
+              row.push(field.trim());
+              rows.push(row);
+              row = [];
+              field = '';
+              i++;
+            } else if (ch === '\n' || ch === '\r') {
+              row.push(field.trim());
+              rows.push(row);
+              row = [];
+              field = '';
+            } else {
+              field += ch;
+            }
+          }
+        }
+        if (field.length > 0 || row.length > 0) {
+          row.push(field.trim());
+          rows.push(row);
+        }
+        return rows.filter((r) => r.some((cell) => cell !== ''));
+      }
+
+      function parseRosterRowsMatrix(matrix) {
+        if (!Array.isArray(matrix) || matrix.length === 0) return [];
+        const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9\u0E00-\u0E7F]/g, '');
+
+        // Locate header row within the first 5 non-empty rows
+        let headerRowIdx = -1;
+        let colMap = { team: -1, nickname: -1, fullName: -1, firstName: -1, surname: -1, staffId: -1 };
+
+        const scanLimit = Math.min(matrix.length, 5);
+        for (let r = 0; r < scanLimit; r++) {
+          const candidate = { team: -1, nickname: -1, fullName: -1, firstName: -1, surname: -1, staffId: -1 };
+          matrix[r].forEach((rawHdr, cIdx) => {
+            const h = norm(rawHdr);
+            if (!h) return;
+            if (candidate.team === -1 && (h === 'team' || h === 'group' || h === 'ทีม')) {
+              candidate.team = cIdx;
+            } else if (candidate.nickname === -1 && (h === 'nickname' || h === 'nick' || h === 'ชื่อเล่น')) {
+              candidate.nickname = cIdx;
+            } else if (
+              candidate.fullName === -1 &&
+              (h === 'fullname' || h === 'namesurname' || h === 'staffname' || h === 'employeename' || h === 'ชื่อนามสกุล')
+            ) {
+              candidate.fullName = cIdx;
+            } else if (
+              candidate.surname === -1 &&
+              (h === 'surname' || h === 'lastname' || h === 'นามสกุล')
+            ) {
+              candidate.surname = cIdx;
+            } else if (
+              candidate.firstName === -1 &&
+              (h === 'name' || h === 'firstname' || h === 'ชื่อ')
+            ) {
+              candidate.firstName = cIdx;
+            } else if (
+              candidate.staffId === -1 &&
+              (h === 'id' || h === 'staffid' || h === 'employeeid' || h === 'empid' || h === 'รหัส' || h === 'รหัสพนักงาน')
+            ) {
+              candidate.staffId = cIdx;
+            }
+          });
+
+          if (candidate.nickname !== -1 && (candidate.fullName !== -1 || candidate.firstName !== -1 || candidate.staffId !== -1)) {
+            headerRowIdx = r;
+            colMap = candidate;
+            break;
+          }
+        }
+
+        // Fallback if no header row detected: assume Team | Nickname | Name | Surname | ID (or 4 cols Team | Nickname | Full Name | ID)
+        let startRow = headerRowIdx + 1;
+        if (headerRowIdx === -1) {
+          startRow = 0;
+          const colCount = matrix[0].length;
+          if (colCount >= 5) {
+            colMap = { team: 0, nickname: 1, fullName: -1, firstName: 2, surname: 3, staffId: 4 };
+          } else if (colCount === 4) {
+            colMap = { team: 0, nickname: 1, fullName: 2, firstName: -1, surname: -1, staffId: 3 };
+          } else {
+            return [];
+          }
+        }
+
+        const results = [];
+        for (let r = startRow; r < matrix.length; r++) {
+          const row = matrix[r];
+          const nick = colMap.nickname >= 0 ? String(row[colMap.nickname] || '').trim() : '';
+          if (!nick) continue;
+          const team = colMap.team >= 0 ? String(row[colMap.team] || '').trim() : '';
+          let fullName = '';
+          if (colMap.fullName >= 0) {
+            fullName = String(row[colMap.fullName] || '').trim();
+          } else {
+            const fn = colMap.firstName >= 0 ? String(row[colMap.firstName] || '').trim() : '';
+            const sn = colMap.surname >= 0 ? String(row[colMap.surname] || '').trim() : '';
+            fullName = [fn, sn].filter(Boolean).join(' ');
+          }
+          const staffId = colMap.staffId >= 0 ? String(row[colMap.staffId] || '').trim() : '';
+          if (!fullName && !staffId) continue;
+          results.push({ team, nickname: nick, fullName, staffId });
+        }
+        return results;
+      }
+
+      async function handleDownloadRosterTemplate() {
+        if (!window.ExcelJS || !window.ExcelJS.Workbook) {
+          // CSV fallback if offline
+          const csv = 'Team,Nickname,Name,Surname,ID\nTeam 3,JJ,Somjai,Jaiyen,999999\nTeam 1,Mint,Suda,Sukjai,888888\n';
+          const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'OT-Local-Roster-Template.csv';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          showToast('Downloaded Roster Template (.csv)');
+          return;
+        }
+
+        const wb = new window.ExcelJS.Workbook();
+        wb.creator = 'OT Work Record';
+        const ws = wb.addWorksheet('Staff Roster', { views: [{ state: 'frozen', ySplit: 1 }] });
+        ws.columns = [
+          { width: 14 }, // Team
+          { width: 16 }, // Nickname
+          { width: 20 }, // Name
+          { width: 22 }, // Surname
+          { width: 15 }  // ID
+        ];
+
+        const hdr = ws.addRow(['Team', 'Nickname', 'Name', 'Surname', 'ID']);
+        hdr.height = 26;
+        hdr.eachCell((cell) => {
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F1D3D' } };
+          cell.font = { name: 'Inter', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
+          cell.alignment = { vertical: 'middle', horizontal: 'center' };
+        });
+
+        [
+          ['Team 3', 'JJ', 'Somjai', 'Jaiyen', '999999'],
+          ['Team 1', 'Mint', 'Suda', 'Sukjai', '888888']
+        ].forEach((sample) => {
+          const r = ws.addRow(sample);
+          r.height = 22;
+          r.eachCell((cell, colNum) => {
+            cell.font = { name: 'Inter', size: 10, color: { argb: 'FF1E293B' } };
+            cell.alignment = { vertical: 'middle', horizontal: colNum === 3 || colNum === 4 ? 'left' : 'center' };
+            if (colNum === 5) cell.numFmt = '@';
+          });
+        });
+
+        const buffer = await wb.xlsx.writeBuffer();
+        const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'OT-Local-Roster-Template.xlsx';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Downloaded Roster Template (.xlsx)');
+      }
+
+      async function handleRosterFileSelected(file) {
+        if (!file) return;
+        const lowerName = String(file.name || '').toLowerCase();
+        try {
+          let matrix = [];
+          if (lowerName.endsWith('.csv') || file.type === 'text/csv') {
+            const text = await file.text();
+            matrix = parseCsvMatrix(text);
+          } else {
+            if (!window.ExcelJS || !window.ExcelJS.Workbook) {
+              showToast('ExcelJS not loaded — upload a .csv roster or check internet');
+              return;
+            }
+            const buf = await file.arrayBuffer();
+            const wb = new window.ExcelJS.Workbook();
+            await wb.xlsx.load(buf);
+            const ws = wb.worksheets[0];
+            if (!ws) {
+              showToast('No worksheet found in Excel file');
+              return;
+            }
+            ws.eachRow({ includeEmpty: false }, (row) => {
+              const arr = [];
+              const maxCol = Math.max(row.cellCount, 6);
+              for (let c = 1; c <= maxCol; c++) {
+                arr.push(extractExcelCellText(row.getCell(c).value));
+              }
+              if (arr.some((v) => v !== '')) matrix.push(arr);
+            });
+          }
+
+          const parsedRoster = parseRosterRowsMatrix(matrix);
+          if (parsedRoster.length === 0) {
+            showToast('Could not find valid rows (need Team, Nickname, Name/Surname, ID)');
+            return;
+          }
+
+          boardState.roster = parsedRoster;
+          saveLocalRoster();
+          showToast('Loaded ' + parsedRoster.length + ' staff into local roster (browser only)');
+        } catch (err) {
+          console.error(err);
+          showToast('Could not read roster file — try .xlsx or .csv');
+        }
+      }
+
+      function buildRosterLookup() {
+        const byTeamNick = new Map();
+        const byNickList = new Map();
+        boardState.roster.forEach((entry) => {
+          const nKey = entry.nickname.trim().toLowerCase();
+          if (!nKey) return;
+          const tKey = entry.team.trim().toLowerCase();
+          if (tKey) byTeamNick.set(tKey + '||' + nKey, entry);
+          if (!byNickList.has(nKey)) byNickList.set(nKey, []);
+          byNickList.get(nKey).push(entry);
+        });
+
+        return function resolve(teamRaw, nickRaw) {
+          const team = String(teamRaw || '').trim();
+          const nick = String(nickRaw || 'Unknown').trim() || 'Unknown';
+          const tKey = team.toLowerCase();
+          const nKey = nick.toLowerCase();
+
+          let match = null;
+          if (tKey && byTeamNick.has(tKey + '||' + nKey)) {
+            match = byTeamNick.get(tKey + '||' + nKey);
+          } else if (byNickList.has(nKey)) {
+            const list = byNickList.get(nKey);
+            if (list.length === 1) match = list[0];
+          }
+
+          if (match) {
+            const displayName = match.fullName || nick;
+            const staffId = match.staffId || '';
+            const personKey = staffId
+              ? 'id:' + staffId.toLowerCase()
+              : 'name:' + displayName.toLowerCase() + '||' + tKey;
+            return { displayName, staffId, matched: true, personKey };
+          }
+
+          return {
+            displayName: nick,
+            staffId: '',
+            matched: false,
+            personKey: 'nick:' + tKey + '||' + nKey
+          };
+        };
+      }
+
       async function handleExportMasterExcel() {
         const rows = getFilteredBoardRows();
         if (rows.length === 0) {
@@ -5125,6 +5624,8 @@
         wb.created = new Date();
 
         const periodInfo = getMasterPeriodHeaderInfo(rows);
+        const hasLocalRoster = boardState.roster.length > 0;
+        const resolvePerson = buildRosterLookup();
 
         // Cohesive Modern Color Palette (Deep Navy + Refined Teal + Steel Blue + Crisp White)
         const fillBanner = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F1D3D' } };
@@ -5137,6 +5638,7 @@
         const fillTotalCol = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF0F6FF' } };
         const fillGrandTotal = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDBEAFE' } };
         const fillTeamBar = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0F2FE' } };
+        const fillUnmatched = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEF9C3' } };
 
         const thinBorder = {
           top: { style: 'thin', color: { argb: 'FFCBD5E1' } },
@@ -5147,7 +5649,7 @@
 
         // ============================================================
         // TAB 1: SUMMARY (Exact 6 columns: No., Name, ID, Weekend Duty, Weekday OT, TOTAL)
-        // THB amounts left blank until rates are finalized; live SUM formulas included
+        // Uses Local Roster (if loaded) to fill Name Surname & ID without storing them in Supabase
         // ============================================================
         const wsSum = wb.addWorksheet('Summary', {
           views: [{ state: 'frozen', ySplit: 2, showGridLines: true }],
@@ -5156,7 +5658,7 @@
 
         wsSum.columns = [
           { width: 8 },   // A: No.
-          { width: 28 },  // B: Name
+          { width: 30 },  // B: Name
           { width: 16 },  // C: ID
           { width: 18 },  // D: Weekend Duty
           { width: 18 },  // E: Weekday OT
@@ -5187,19 +5689,23 @@
           };
         });
 
-        // Deduplicate people by nickname (privacy: Name & ID stay local, not in Supabase)
+        // Resolve & deduplicate people using Local Roster (separates same-nickname staff across different teams)
         const peopleMap = new Map();
         rows.forEach((r) => {
-          const nick = String(r.nickname || 'Unknown').trim() || 'Unknown';
-          const key = nick.toLowerCase();
-          if (!peopleMap.has(key)) {
-            peopleMap.set(key, { name: nick });
+          const info = resolvePerson(r.team, r.nickname);
+          if (!peopleMap.has(info.personKey)) {
+            peopleMap.set(info.personKey, {
+              name: info.displayName,
+              staffId: info.staffId,
+              matched: info.matched
+            });
           }
         });
 
         const sortedPeople = Array.from(peopleMap.values()).sort((a, b) =>
           a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
         );
+        const unmatchedCount = hasLocalRoster ? sortedPeople.filter((p) => !p.matched).length : 0;
 
         const firstDataRow = 3;
         sortedPeople.forEach((person, idx) => {
@@ -5207,26 +5713,34 @@
           const dataRow = wsSum.addRow([
             idx + 1,
             person.name,
-            '',
+            person.staffId,
             null,
             null,
             { formula: 'IF(COUNT(D' + rowNum + ':E' + rowNum + ')=0,"",SUM(D' + rowNum + ':E' + rowNum + '))' }
           ]);
           dataRow.height = 24;
           const baseFill = idx % 2 === 0 ? fillWhite : fillStripe;
+          const highlightMissing = hasLocalRoster && !person.matched;
           dataRow.eachCell({ includeEmpty: true }, (cell, colNum) => {
             if (colNum > 6) return;
-            cell.fill = colNum === 6 ? fillTotalCol : baseFill;
+            if (colNum === 6) {
+              cell.fill = fillTotalCol;
+            } else if (highlightMissing && (colNum === 2 || colNum === 3)) {
+              cell.fill = fillUnmatched;
+            } else {
+              cell.fill = baseFill;
+            }
             cell.border = thinBorder;
             if (colNum === 1) {
               cell.font = { name: 'Inter', size: 10, color: { argb: 'FF334155' } };
               cell.alignment = { vertical: 'middle', horizontal: 'center' };
             } else if (colNum === 2) {
-              cell.font = { name: 'Inter', size: 10, bold: false, color: { argb: 'FF0F172A' } };
+              cell.font = { name: 'Inter', size: 10, bold: false, color: { argb: highlightMissing ? 'FF92400E' : 'FF0F172A' } };
               cell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
             } else if (colNum === 3) {
               cell.font = { name: 'Inter', size: 10, color: { argb: 'FF334155' } };
               cell.alignment = { vertical: 'middle', horizontal: 'center' };
+              cell.numFmt = '@';
             } else {
               cell.font = { name: 'Inter', size: 10, bold: colNum === 6, color: { argb: colNum === 6 ? 'FF0F1D3D' : 'FF0F172A' } };
               cell.alignment = { vertical: 'middle', horizontal: 'right' };
@@ -5265,9 +5779,15 @@
           }
         });
 
-        // Subtle footnote for reviewer
+        // Subtle footnote
         wsSum.addRow([]);
-        const noteRow = wsSum.addRow(['', 'Note: Weekend Duty & Weekday OT are formatted for THB amounts (left blank for now). TOTAL auto-sums when values are entered.']);
+        let footnoteText = 'Note: Weekend Duty & Weekday OT are formatted for THB amounts (left blank for now). TOTAL auto-sums when values are entered.';
+        if (hasLocalRoster && unmatchedCount > 0) {
+          footnoteText += ' Yellow rows (' + unmatchedCount + ') were not found in your Local Roster and still show Nickname.';
+        } else if (!hasLocalRoster) {
+          footnoteText += ' Tip: Load a Local Roster (.xlsx/.csv) on the board to replace Nicknames with Name Surname & ID.';
+        }
+        const noteRow = wsSum.addRow(['', footnoteText]);
         wsSum.mergeCells(noteRow.number, 2, noteRow.number, 6);
         wsSum.getCell(noteRow.number, 2).font = { name: 'Inter', size: 9, italic: true, color: { argb: 'FF64748B' } };
 
@@ -5283,7 +5803,7 @@
         );
 
         // ============================================================
-        // TAB 2: ALL WORKS (Separated & Grouped Visually by Team)
+        // TAB 2: ALL WORKS (Grouped by Team — shows Name Surname & ID from Local Roster)
         // ============================================================
         const wsAll = wb.addWorksheet('All Works', {
           views: [{ state: 'frozen', ySplit: 2, showGridLines: true }],
@@ -5292,21 +5812,22 @@
         wsAll.columns = [
           { width: 13 }, // A: Date
           { width: 15 }, // B: Team
-          { width: 16 }, // C: Nickname
-          { width: 15 }, // D: Duty Type
-          { width: 28 }, // E: Hospital / Work
-          { width: 24 }, // F: Details
-          { width: 13 }, // G: Travel Start
-          { width: 13 }, // H: Start Site
-          { width: 13 }, // I: Finish Site
-          { width: 13 }, // J: Travel End
-          { width: 12 }, // K: Deduct (m)
-          { width: 14 }, // L: Net OT (hrs)
-          { width: 12 }, // M: Status
-          { width: 24 }  // N: Reviewer Note
+          { width: 24 }, // C: Name (Full Name from local roster)
+          { width: 13 }, // D: ID
+          { width: 15 }, // E: Duty Type
+          { width: 28 }, // F: Hospital / Work
+          { width: 24 }, // G: Details
+          { width: 13 }, // H: Travel Start
+          { width: 13 }, // I: Start Site
+          { width: 13 }, // J: Finish Site
+          { width: 13 }, // K: Travel End
+          { width: 12 }, // L: Deduct (m)
+          { width: 14 }, // M: Net OT (hrs)
+          { width: 12 }, // N: Status
+          { width: 24 }  // O: Reviewer Note
         ];
 
-        wsAll.mergeCells('A1:N1');
+        wsAll.mergeCells('A1:O1');
         wsAll.getCell('A1').value = 'All Works Details (Grouped by Team) — Cut-off: ' + periodInfo.bannerTag + ' · ' + rows.length + ' works';
         wsAll.getCell('A1').fill = fillBanner;
         wsAll.getCell('A1').font = { name: 'Inter', size: 13, bold: true, color: { argb: 'FFFFFFFF' } };
@@ -5314,7 +5835,7 @@
         wsAll.getRow(1).height = 30;
 
         const allHdr = wsAll.addRow([
-          'Date', 'Team', 'Nickname', 'Duty Type', 'Hospital / Work', 'Details',
+          'Date', 'Team', 'Name', 'ID', 'Duty Type', 'Hospital / Work', 'Details',
           'Travel Start', 'Start Site', 'Finish Site', 'Travel End',
           'Deduct (m)', 'Net OT (hrs)', 'Status', 'Reviewer Note'
         ]);
@@ -5332,39 +5853,165 @@
         sortedTeamNames.forEach((teamName) => {
           const teamRows = [...teamMap.get(teamName)].sort((a, b) =>
             String(a.work_date || '').localeCompare(String(b.work_date || '')) ||
-            String(a.nickname || '').localeCompare(String(b.nickname || ''))
+            resolvePerson(a.team, a.nickname).displayName.localeCompare(resolvePerson(b.team, b.nickname).displayName)
           );
           const teamMins = teamRows.reduce((s, r) => s + (Number(r.net_ot_mins) || 0), 0);
 
           // Team Section Header Bar inside All Works
-          const tBar = wsAll.addRow(['', '', '', '', '', '', '', '', '', '', '', '', '', '']);
+          const tBar = wsAll.addRow(['', '', '', '', '', '', '', '', '', '', '', '', '', '', '']);
           const tIdx = tBar.number;
           tBar.height = 25;
-          wsAll.mergeCells(tIdx, 1, tIdx, 10);
-          wsAll.mergeCells(tIdx, 11, tIdx, 14);
-          for (let c = 1; c <= 14; c++) {
+          wsAll.mergeCells(tIdx, 1, tIdx, 11);
+          wsAll.mergeCells(tIdx, 12, tIdx, 15);
+          for (let c = 1; c <= 15; c++) {
             const cell = wsAll.getCell(tIdx, c);
             cell.fill = fillTeamBar;
             cell.border = {
               top: { style: 'thin', color: { argb: 'FF7DD3FC' } },
               bottom: { style: 'thin', color: { argb: 'FF7DD3FC' } },
               left: c === 1 ? { style: 'thick', color: { argb: 'FF0F766E' } } : undefined,
-              right: c === 14 ? { style: 'thin', color: { argb: 'FF7DD3FC' } } : undefined
+              right: c === 15 ? { style: 'thin', color: { argb: 'FF7DD3FC' } } : undefined
             };
           }
           wsAll.getCell(tIdx, 1).value = teamName.toUpperCase() + '  ·  ' + teamRows.length + (teamRows.length === 1 ? ' work' : ' works');
           wsAll.getCell(tIdx, 1).font = { name: 'Inter', size: 10, bold: true, color: { argb: 'FF0F1D3D' } };
           wsAll.getCell(tIdx, 1).alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
 
-          wsAll.getCell(tIdx, 11).value = 'Team Total: ' + (teamMins / 60).toFixed(2) + ' hrs';
-          wsAll.getCell(tIdx, 11).font = { name: 'Inter', size: 10, bold: true, color: { argb: 'FF0F766E' } };
-          wsAll.getCell(tIdx, 11).alignment = { vertical: 'middle', horizontal: 'right' };
+          wsAll.getCell(tIdx, 12).value = 'Team Total: ' + (teamMins / 60).toFixed(2) + ' hrs';
+          wsAll.getCell(tIdx, 12).font = { name: 'Inter', size: 10, bold: true, color: { argb: 'FF0F766E' } };
+          wsAll.getCell(tIdx, 12).alignment = { vertical: 'middle', horizontal: 'right' };
 
           teamRows.forEach((r, rIdx) => {
+            const person = resolvePerson(r.team, r.nickname);
+            const highlightMissing = hasLocalRoster && !person.matched;
             const dr = wsAll.addRow([
               r.work_date || '',
               teamName,
-              r.nickname || '',
+              person.displayName,
+              person.staffId,
+              r.day_type || '',
+              r.hospital_work || '',
+              r.work_detail || '',
+              r.travel_start || '',
+              r.start_site || '',
+              r.finish_site || '',
+              r.travel_end || '',
+              Number(r.deduct_mins) || 0,
+              Number(((Number(r.net_ot_mins) || 0) / 60).toFixed(2)),
+              r.status || 'Pending',
+              r.reviewer_note || ''
+            ]);
+            dr.height = 22;
+            const rowFill = rIdx % 2 === 0 ? fillWhite : fillStripe;
+            dr.eachCell({ includeEmpty: true }, (cell, colNum) => {
+              if (colNum > 15) return;
+              cell.fill = highlightMissing && (colNum === 3 || colNum === 4) ? fillUnmatched : rowFill;
+              cell.border = thinBorder;
+              cell.font = {
+                name: 'Inter',
+                size: 10,
+                bold: colNum === 13,
+                color: { argb: highlightMissing && colNum === 3 ? 'FF92400E' : 'FF0F172A' }
+              };
+              if (colNum === 3 || colNum === 6 || colNum === 7 || colNum === 15) {
+                cell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
+              } else if (colNum === 4) {
+                cell.alignment = { vertical: 'middle', horizontal: 'center' };
+                cell.numFmt = '@';
+              } else if (colNum === 12 || colNum === 13) {
+                cell.alignment = { vertical: 'middle', horizontal: 'right' };
+                if (colNum === 13) cell.numFmt = '0.00';
+              } else {
+                cell.alignment = { vertical: 'middle', horizontal: 'center' };
+              }
+            });
+          });
+        });
+
+        const allLastRow = wsAll.rowCount;
+        const allTotRow = wsAll.addRow([
+          '', 'GRAND TOTAL', '', '', '', rows.length + ' works', '', '', '', '', '',
+          { formula: 'SUM(L3:L' + allLastRow + ')' },
+          { formula: 'SUM(M3:M' + allLastRow + ')' },
+          '', ''
+        ]);
+        allTotRow.height = 26;
+        allTotRow.eachCell({ includeEmpty: true }, (cell, colNum) => {
+          if (colNum > 15) return;
+          cell.fill = fillGrandTotal;
+          cell.font = { name: 'Inter', size: 10, bold: true, color: { argb: 'FF0F1D3D' } };
+          cell.border = {
+            top: { style: 'medium', color: { argb: 'FF1B2A4A' } },
+            bottom: { style: 'double', color: { argb: 'FF1B2A4A' } }
+          };
+          if (colNum === 12 || colNum === 13) {
+            cell.alignment = { vertical: 'middle', horizontal: 'right' };
+            if (colNum === 13) cell.numFmt = '0.00';
+          } else {
+            cell.alignment = { vertical: 'middle', horizontal: 'center' };
+          }
+        });
+
+        // ============================================================
+        // TAB 3+: SEPARATE WORKSHEET PER TEAM (Name Surname & ID from Local Roster)
+        // ============================================================
+        sortedTeamNames.forEach((teamName) => {
+          const teamRows = [...teamMap.get(teamName)].sort((a, b) =>
+            String(a.work_date || '').localeCompare(String(b.work_date || '')) ||
+            resolvePerson(a.team, a.nickname).displayName.localeCompare(resolvePerson(b.team, b.nickname).displayName)
+          );
+          const sheetName = makeUniqueSheetName(wb, teamName, 'Team');
+          const wsT = wb.addWorksheet(sheetName, {
+            views: [{ state: 'frozen', ySplit: 2, showGridLines: true }],
+            pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 }
+          });
+          wsT.columns = [
+            { width: 13 }, // A: Date
+            { width: 24 }, // B: Name
+            { width: 13 }, // C: ID
+            { width: 15 }, // D: Duty Type
+            { width: 28 }, // E: Hospital / Work
+            { width: 24 }, // F: Details
+            { width: 13 }, // G: Travel Start
+            { width: 13 }, // H: Start Site
+            { width: 13 }, // I: Finish Site
+            { width: 13 }, // J: Travel End
+            { width: 12 }, // K: Deduct (m)
+            { width: 14 }, // L: Net OT (hrs)
+            { width: 12 }, // M: Status
+            { width: 24 }  // N: Reviewer Note
+          ];
+
+          wsT.mergeCells('A1:N1');
+          wsT.getCell('A1').value = teamName + ' — Work Details · Cut-off: ' + periodInfo.bannerTag + ' (' + teamRows.length + (teamRows.length === 1 ? ' work)' : ' works)');
+          wsT.getCell('A1').fill = fillBanner;
+          wsT.getCell('A1').font = { name: 'Inter', size: 13, bold: true, color: { argb: 'FFFFFFFF' } };
+          wsT.getCell('A1').alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+          wsT.getRow(1).height = 30;
+
+          const tHdr = wsT.addRow([
+            'Date', 'Name', 'ID', 'Duty Type', 'Hospital / Work', 'Details',
+            'Travel Start', 'Start Site', 'Finish Site', 'Travel End',
+            'Deduct (m)', 'Net OT (hrs)', 'Status', 'Reviewer Note'
+          ]);
+          tHdr.height = 26;
+          tHdr.eachCell((c) => {
+            c.fill = fillWeekendHdr;
+            c.font = { name: 'Inter', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+            c.alignment = { vertical: 'middle', horizontal: 'center' };
+            c.border = {
+              top: { style: 'thin', color: { argb: 'FF0F1D3D' } },
+              bottom: { style: 'medium', color: { argb: 'FF0F1D3D' } }
+            };
+          });
+
+          teamRows.forEach((r, rIdx) => {
+            const person = resolvePerson(r.team, r.nickname);
+            const highlightMissing = hasLocalRoster && !person.matched;
+            const dr = wsT.addRow([
+              r.work_date || '',
+              person.displayName,
+              person.staffId,
               r.day_type || '',
               r.hospital_work || '',
               r.work_detail || '',
@@ -5381,11 +6028,19 @@
             const rowFill = rIdx % 2 === 0 ? fillWhite : fillStripe;
             dr.eachCell({ includeEmpty: true }, (cell, colNum) => {
               if (colNum > 14) return;
-              cell.fill = rowFill;
+              cell.fill = highlightMissing && (colNum === 2 || colNum === 3) ? fillUnmatched : rowFill;
               cell.border = thinBorder;
-              cell.font = { name: 'Inter', size: 10, bold: colNum === 12, color: { argb: 'FF0F172A' } };
-              if (colNum === 5 || colNum === 6 || colNum === 14) {
+              cell.font = {
+                name: 'Inter',
+                size: 10,
+                bold: colNum === 12,
+                color: { argb: highlightMissing && colNum === 2 ? 'FF92400E' : 'FF0F172A' }
+              };
+              if (colNum === 2 || colNum === 5 || colNum === 6 || colNum === 14) {
                 cell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
+              } else if (colNum === 3) {
+                cell.alignment = { vertical: 'middle', horizontal: 'center' };
+                cell.numFmt = '@';
               } else if (colNum === 11 || colNum === 12) {
                 cell.alignment = { vertical: 'middle', horizontal: 'right' };
                 if (colNum === 12) cell.numFmt = '0.00';
@@ -5394,137 +6049,26 @@
               }
             });
           });
-        });
-
-        const allLastRow = wsAll.rowCount;
-        const allTotRow = wsAll.addRow([
-          '', 'GRAND TOTAL', '', '', rows.length + ' works', '', '', '', '', '',
-          { formula: 'SUM(K3:K' + allLastRow + ')' },
-          { formula: 'SUM(L3:L' + allLastRow + ')' },
-          '', ''
-        ]);
-        allTotRow.height = 26;
-        allTotRow.eachCell({ includeEmpty: true }, (cell, colNum) => {
-          if (colNum > 14) return;
-          cell.fill = fillGrandTotal;
-          cell.font = { name: 'Inter', size: 10, bold: true, color: { argb: 'FF0F1D3D' } };
-          cell.border = {
-            top: { style: 'medium', color: { argb: 'FF1B2A4A' } },
-            bottom: { style: 'double', color: { argb: 'FF1B2A4A' } }
-          };
-          if (colNum === 11 || colNum === 12) {
-            cell.alignment = { vertical: 'middle', horizontal: 'right' };
-            if (colNum === 12) cell.numFmt = '0.00';
-          } else {
-            cell.alignment = { vertical: 'middle', horizontal: 'center' };
-          }
-        });
-
-        // ============================================================
-        // TAB 3+: SEPARATE WORKSHEET PER TEAM
-        // ============================================================
-        sortedTeamNames.forEach((teamName) => {
-          const teamRows = [...teamMap.get(teamName)].sort((a, b) =>
-            String(a.work_date || '').localeCompare(String(b.work_date || '')) ||
-            String(a.nickname || '').localeCompare(String(b.nickname || ''))
-          );
-          const sheetName = makeUniqueSheetName(wb, teamName, 'Team');
-          const wsT = wb.addWorksheet(sheetName, {
-            views: [{ state: 'frozen', ySplit: 2, showGridLines: true }],
-            pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 }
-          });
-          wsT.columns = [
-            { width: 13 }, // A: Date
-            { width: 16 }, // B: Nickname
-            { width: 15 }, // C: Duty Type
-            { width: 28 }, // D: Hospital / Work
-            { width: 24 }, // E: Details
-            { width: 13 }, // F: Travel Start
-            { width: 13 }, // G: Start Site
-            { width: 13 }, // H: Finish Site
-            { width: 13 }, // I: Travel End
-            { width: 12 }, // J: Deduct (m)
-            { width: 14 }, // K: Net OT (hrs)
-            { width: 12 }, // L: Status
-            { width: 24 }  // M: Reviewer Note
-          ];
-
-          wsT.mergeCells('A1:M1');
-          wsT.getCell('A1').value = teamName + ' — Work Details · Cut-off: ' + periodInfo.bannerTag + ' (' + teamRows.length + (teamRows.length === 1 ? ' work)' : ' works)');
-          wsT.getCell('A1').fill = fillBanner;
-          wsT.getCell('A1').font = { name: 'Inter', size: 13, bold: true, color: { argb: 'FFFFFFFF' } };
-          wsT.getCell('A1').alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
-          wsT.getRow(1).height = 30;
-
-          const tHdr = wsT.addRow([
-            'Date', 'Nickname', 'Duty Type', 'Hospital / Work', 'Details',
-            'Travel Start', 'Start Site', 'Finish Site', 'Travel End',
-            'Deduct (m)', 'Net OT (hrs)', 'Status', 'Reviewer Note'
-          ]);
-          tHdr.height = 26;
-          tHdr.eachCell((c) => {
-            c.fill = fillWeekendHdr;
-            c.font = { name: 'Inter', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
-            c.alignment = { vertical: 'middle', horizontal: 'center' };
-            c.border = {
-              top: { style: 'thin', color: { argb: 'FF0F1D3D' } },
-              bottom: { style: 'medium', color: { argb: 'FF0F1D3D' } }
-            };
-          });
-
-          teamRows.forEach((r, rIdx) => {
-            const dr = wsT.addRow([
-              r.work_date || '',
-              r.nickname || '',
-              r.day_type || '',
-              r.hospital_work || '',
-              r.work_detail || '',
-              r.travel_start || '',
-              r.start_site || '',
-              r.finish_site || '',
-              r.travel_end || '',
-              Number(r.deduct_mins) || 0,
-              Number(((Number(r.net_ot_mins) || 0) / 60).toFixed(2)),
-              r.status || 'Pending',
-              r.reviewer_note || ''
-            ]);
-            dr.height = 22;
-            const rowFill = rIdx % 2 === 0 ? fillWhite : fillStripe;
-            dr.eachCell({ includeEmpty: true }, (cell, colNum) => {
-              if (colNum > 13) return;
-              cell.fill = rowFill;
-              cell.border = thinBorder;
-              cell.font = { name: 'Inter', size: 10, bold: colNum === 11, color: { argb: 'FF0F172A' } };
-              if (colNum === 4 || colNum === 5 || colNum === 13) {
-                cell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
-              } else if (colNum === 10 || colNum === 11) {
-                cell.alignment = { vertical: 'middle', horizontal: 'right' };
-                if (colNum === 11) cell.numFmt = '0.00';
-              } else {
-                cell.alignment = { vertical: 'middle', horizontal: 'center' };
-              }
-            });
-          });
 
           const tLastRow = wsT.rowCount;
           const tTotRow = wsT.addRow([
-            '', 'TEAM TOTAL', '', teamRows.length + (teamRows.length === 1 ? ' work' : ' works'), '', '', '', '', '',
-            { formula: 'SUM(J3:J' + tLastRow + ')' },
+            '', 'TEAM TOTAL', '', '', teamRows.length + (teamRows.length === 1 ? ' work' : ' works'), '', '', '', '', '',
             { formula: 'SUM(K3:K' + tLastRow + ')' },
+            { formula: 'SUM(L3:L' + tLastRow + ')' },
             '', ''
           ]);
           tTotRow.height = 26;
           tTotRow.eachCell({ includeEmpty: true }, (cell, colNum) => {
-            if (colNum > 13) return;
+            if (colNum > 14) return;
             cell.fill = fillGrandTotal;
             cell.font = { name: 'Inter', size: 10, bold: true, color: { argb: 'FF0F1D3D' } };
             cell.border = {
               top: { style: 'medium', color: { argb: 'FF1B2A4A' } },
               bottom: { style: 'double', color: { argb: 'FF1B2A4A' } }
             };
-            if (colNum === 10 || colNum === 11) {
+            if (colNum === 11 || colNum === 12) {
               cell.alignment = { vertical: 'middle', horizontal: 'right' };
-              if (colNum === 11) cell.numFmt = '0.00';
+              if (colNum === 12) cell.numFmt = '0.00';
             } else {
               cell.alignment = { vertical: 'middle', horizontal: 'center' };
             }
@@ -5546,7 +6090,45 @@
         a.click();
         document.body.removeChild(a);
         setTimeout(() => URL.revokeObjectURL(url), 1000);
-        showToast('Downloaded Master Excel (' + sortedPeople.length + ' staff · ' + sortedTeamNames.length + ' team tabs)');
+
+        if (hasLocalRoster) {
+          const matchedCount = sortedPeople.length - unmatchedCount;
+          showToast(
+            'Exported Master Excel (' +
+              matchedCount + '/' + sortedPeople.length + ' matched' +
+              (unmatchedCount > 0 ? ' · ' + unmatchedCount + ' yellow' : '') +
+              ')'
+          );
+        } else {
+          showToast('Exported Master Excel (' + sortedPeople.length + ' staff · Load Local Roster for Name & ID)');
+        }
+      }
+
+      // Local Roster Modal events (open to anyone)
+      if (boardEl.btnRoster) boardEl.btnRoster.addEventListener('click', openRosterModal);
+      if (boardEl.btnCloseRoster) boardEl.btnCloseRoster.addEventListener('click', closeRosterModal);
+      if (boardEl.rosterModal) {
+        boardEl.rosterModal.addEventListener('click', (e) => {
+          if (e.target === boardEl.rosterModal) closeRosterModal();
+        });
+      }
+      if (boardEl.btnRosterTemplate) boardEl.btnRosterTemplate.addEventListener('click', handleDownloadRosterTemplate);
+      if (boardEl.btnRosterUpload && boardEl.inputRosterFile) {
+        boardEl.btnRosterUpload.addEventListener('click', () => {
+          boardEl.inputRosterFile.value = '';
+          boardEl.inputRosterFile.click();
+        });
+        boardEl.inputRosterFile.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (file) handleRosterFileSelected(file);
+        });
+      }
+      if (boardEl.btnRosterClear) {
+        boardEl.btnRosterClear.addEventListener('click', () => {
+          boardState.roster = [];
+          saveLocalRoster();
+          showToast('Cleared local staff roster');
+        });
       }
 
       boardEl.btnSubmitTeam.addEventListener('click', handleSubmitToTeamBoard);
@@ -5738,6 +6320,8 @@
       });
 
       loadMySubmittedIds();
+      loadLocalRoster();
+      closeRosterModal();
       populateTeamDropdowns();
       populatePayPeriods();
       updateWeekendToggleButton();
