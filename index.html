@@ -515,7 +515,7 @@
               id="btn-board-reviewer"
               class="text-xs font-semibold bg-[#152752] hover:bg-[#1e3770] text-blue-200 border border-blue-400/40 rounded-lg px-3 py-1.5 transition cursor-pointer"
             >
-              🔒 Review Mode
+              🔒 Reviewer Mode
             </button>
             <button
               type="button"
@@ -4076,11 +4076,11 @@
 
         if (boardState.reviewerUnlocked) {
           boardEl.thActions.classList.remove('hidden');
-          boardEl.btnReviewer.textContent = '🔓 Review Mode Unlocked';
+          boardEl.btnReviewer.textContent = '🔓 Reviewer Mode Unlocked';
           boardEl.btnReviewer.className = 'text-xs font-semibold bg-emerald-600/25 hover:bg-emerald-600/35 text-emerald-200 border border-emerald-400/50 rounded-lg px-3 py-1.5 transition cursor-pointer';
         } else {
           boardEl.thActions.classList.add('hidden');
-          boardEl.btnReviewer.textContent = '🔒 Review Mode';
+          boardEl.btnReviewer.textContent = '🔒 Reviewer Mode';
           boardEl.btnReviewer.className = 'text-xs font-semibold bg-[#152752] hover:bg-[#1e3770] text-blue-200 border border-blue-400/40 rounded-lg px-3 py-1.5 transition cursor-pointer';
         }
 
@@ -4807,14 +4807,14 @@
         if (boardState.reviewerUnlocked) {
           boardState.reviewerUnlocked = false;
           renderTeamBoard();
-          showToast('Review Mode locked');
+          showToast('Reviewer Mode locked');
           return;
         }
         const entered = window.prompt('Enter Reviewer PIN:');
         if (entered === REVIEWER_PIN) {
           boardState.reviewerUnlocked = true;
           renderTeamBoard();
-          showToast('Review Mode unlocked');
+          showToast('Reviewer Mode unlocked');
         } else if (entered !== null) {
           showToast('Incorrect PIN');
         }
